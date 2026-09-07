@@ -139,6 +139,12 @@ STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STORAGES = {
+    # Needed for any FileField/ImageField (e.g. scanned receipt uploads) -
+    # Django's STORAGES setting requires an explicit "default" once you
+    # override anything here, it doesn't fall back on its own.
+    "default": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    },
     "staticfiles": {
         "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
     },
