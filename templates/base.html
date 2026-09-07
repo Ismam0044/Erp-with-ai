@@ -68,6 +68,17 @@
                 <i class="bi bi-bar-chart"></i> Reports
             </a>
 
+            <div class="sidebar-section">AI Assistant</div>
+            <a href="{% url 'assistant:chat' %}" class="sidebar-link {% if request.resolver_match.url_name == 'chat' %}active{% endif %}">
+                <i class="bi bi-chat-dots"></i> Ask AI
+            </a>
+            <a href="{% url 'assistant:reorder' %}" class="sidebar-link {% if request.resolver_match.url_name == 'reorder' %}active{% endif %}">
+                <i class="bi bi-graph-up-arrow"></i> Smart Reorder
+            </a>
+            <a href="{% url 'assistant:scan_list' %}" class="sidebar-link {% if request.resolver_match.app_name == 'assistant' and 'scan' in request.resolver_match.url_name %}active{% endif %}">
+                <i class="bi bi-camera"></i> Scan Receipt
+            </a>
+
             <div class="sidebar-section">System</div>
             <a href="/admin/" class="sidebar-link">
                 <i class="bi bi-gear"></i> Admin Panel

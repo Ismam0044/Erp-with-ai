@@ -31,6 +31,12 @@ if SENTRY_DSN:
         send_default_pii=False,  # don't ship request headers/IPs to a third party
     )
 
+# --- AI features (Gemini) --------------------------------------------------
+# Blank by default so the app still runs (and the check below can give a
+# clear error only when someone actually tries to use an AI feature) without
+# requiring every environment to have a key.
+GEMINI_API_KEY = config("GEMINI_API_KEY", default="")
+
 # --- Applications ---------------------------------------------------------
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -51,6 +57,7 @@ INSTALLED_APPS = [
     "purchase",
     "accounts",
     "reports",
+    "assistant",
 ]
 
 MIDDLEWARE = [
@@ -136,6 +143,10 @@ STORAGES = {
         "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
     },
 }
+
+# --- Media files (user-uploaded, e.g. scanned receipts) -------------------
+MEDIA_URL = "media/"
+MEDIA_ROOT = BASE_DIR / "media"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
