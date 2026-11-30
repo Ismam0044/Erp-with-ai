@@ -19,11 +19,14 @@
         </select>
     </div>
     <button class="btn-secondary btn-sm h-9">{% icon "filter" "size-3.5" %} Apply</button>
-    <button type="button" onclick="window.print()" class="btn-ghost btn-sm ml-auto h-9">{% icon "printer" "size-3.5" %} Print</button>
+    <div class="ml-auto flex gap-2">
+        <a href="?{{ request.GET.urlencode }}&export=xlsx" hx-boost="false" class="btn-secondary btn-sm h-9 print:hidden">{% icon "file-spreadsheet" "size-3.5" %} Excel</a>
+        <button type="button" onclick="window.print()" class="btn-ghost btn-sm h-9">{% icon "printer" "size-3.5" %} Print / PDF</button>
+    </div>
 </form>
 
-<div class="grid gap-4 sm:grid-cols-3">
-    <div class="stat"><div class="stat-label">Total sales</div><div class="stat-value">৳{{ total_sales|floatformat:"2g" }}</div><div class="mt-3 text-xs text-ink-3">{{ invoices|length }} invoice{{ invoices|length|pluralize }}</div></div>
+<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div class="stat"><div class="stat-label">Net sales</div><div class="stat-value">৳{{ net_sales|floatformat:"2g" }}</div><div class="mt-3 text-xs text-ink-3">{{ invoices|length }} invoice{{ invoices|length|pluralize }}{% if total_returns %} · ৳{{ total_returns|floatformat:"2g" }} returned{% endif %}</div></div>
     <div class="stat"><div class="stat-label">Collected</div><div class="stat-value text-emerald-600 dark:text-emerald-400">৳{{ total_paid|floatformat:"2g" }}</div>
         <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-surface-3"><div class="h-full rounded-full bg-emerald-500" style="width: {% if total_sales %}{% widthratio total_paid total_sales 100 %}{% else %}0{% endif %}%"></div></div></div>
     <div class="stat"><div class="stat-label">Due</div><div class="stat-value text-rose-600 dark:text-rose-400">৳{{ total_due|floatformat:"2g" }}</div><div class="mt-3 text-xs text-ink-3">Added to customer khata</div></div>
@@ -58,4 +61,25 @@
         </table>
     </div>
 </section>
+{% if returns %}
+<section class="card mt-6 overflow-hidden">
+    <div class="card-header"><h3 class="card-title">{% icon "undo-2" "size-4 text-rose-500" %} Returns · {{ the_date }}</h3></div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Return</th><th>Invoice</th><th>Customer</th><th>Refund</th><th class="text-right">Amount</th></tr></thead>
+            <tbody>
+            {% for r in returns %}
+                <tr>
+                    <td class="num font-semibold">{{ r.return_no }}</td>
+                    <td><a href="{% url 'sales:receipt' r.invoice_id %}" class="num text-brand-600 hover:underline dark:text-brand-400">{{ r.invoice.invoice_no }}</a></td>
+                    <td class="font-medium">{{ r.invoice.party.name|default:"Walk-in" }}</td>
+                    <td><span class="badge-slate">{{ r.get_refund_mode_display }}</span></td>
+                    <td class="num text-right font-semibold text-rose-600 dark:text-rose-400">− ৳{{ r.total|floatformat:"2g" }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endif %}
 {% endblock %}

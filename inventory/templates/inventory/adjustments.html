@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Stock adjustment · A2i ERP{% endblock %}
+{% block page_title %}Stock adjustment{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+    <div>
+        <h2 class="font-display text-xl font-bold">Stock adjustment</h2>
+        <p class="mt-0.5 text-sm text-ink-3">Correct stock after a physical count, or write off damaged, expired or lost goods.</p>
+    </div>
+    <div class="flex gap-2">
+        <a href="?export=xlsx" hx-boost="false" class="btn-secondary">{% icon "file-spreadsheet" "size-4" %} Excel</a>
+        <a href="{% url 'inventory:item_list' %}" class="btn-secondary">{% icon "package" "size-4" %} Items</a>
+    </div>
+</div>
+
+<div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[380px_1fr]">
+    <form method="post" class="card lg:sticky lg:top-22" id="adjust-form">
+        {% csrf_token %}
+        <div class="card-header bg-surface-2/60">
+            <h3 class="card-title">
+                <span class="grid size-8 place-items-center rounded-lg bg-linear-to-br from-sky-500 to-brand-600 text-white shadow-glow">{% icon "sliders-horizontal" "size-4" %}</span>
+                New adjustment
+            </h3>
+        </div>
+        <div class="space-y-4 p-5"
+             hx-get="{% url 'inventory:stock_level' %}" hx-trigger="change from:#id_warehouse, change from:#id_item, load"
+             hx-include="#id_warehouse, #id_item" hx-target="#stock-level">
+            {% include "partials/field.html" with f=form.warehouse %}
+            {% include "partials/field.html" with f=form.item %}
+            <div id="stock-level" class="min-h-9" aria-live="polite"></div>
+            {% include "partials/field.html" with f=form.counted_quantity %}
+            {% include "partials/field.html" with f=form.reason %}
+            {% include "partials/field.html" with f=form.note %}
+        </div>
+        <div class="border-t border-line p-5">
+            <button type="submit" class="btn-primary btn-lg w-full">{% icon "circle-check" "size-5" %} Save adjustment</button>
+        </div>
+    </form>
+
+    <section class="card overflow-hidden">
+        <div class="card-header"><h3 class="card-title">Recent adjustments</h3></div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Item</th><th class="hidden sm:table-cell">Warehouse</th><th class="text-right">Change</th><th class="hidden text-right md:table-cell">Value</th><th>Reason</th></tr></thead>
+                <tbody>
+                {% for a in page %}
+                    <tr>
+                        <td>
+                            <div class="font-semibold">{{ a.item.name }}</div>
+                            <div class="text-xs text-ink-3">{{ a.date|date:"j M Y" }} · {{ a.created_by.get_full_name|default:a.created_by.username }}</div>
+                        </td>
+                        <td class="hidden text-ink-2 sm:table-cell">{{ a.warehouse.name }}</td>
+                        <td class="num text-right whitespace-nowrap">
+                            <span class="text-ink-3">{{ a.quantity_before|floatformat:"-2" }} →</span> {{ a.quantity_after|floatformat:"-2" }}
+                            <div class="text-xs font-semibold {% if a.change < 0 %}text-rose-600 dark:text-rose-400{% else %}text-emerald-600 dark:text-emerald-400{% endif %}">{% if a.change > 0 %}+{% endif %}{{ a.change|floatformat:"-2" }} {{ a.item.unit.short_name }}</div>
+                        </td>
+                        <td class="num hidden text-right md:table-cell {% if a.value_change < 0 %}text-rose-600 dark:text-rose-400{% endif %}">৳{{ a.value_change|floatformat:"2g" }}</td>
+                        <td><span class="badge-slate">{{ a.get_reason_display }}</span>{% if a.note %}<div class="mt-1 max-w-48 truncate text-xs text-ink-3" title="{{ a.note }}">{{ a.note }}</div>{% endif %}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="5" class="p-0!">
+                        <div class="empty">
+                            <div class="empty-icon">{% icon "sliders-horizontal" %}</div>
+                            <div class="empty-title">No adjustments yet</div>
+                            <div class="empty-text">Corrections you make will be listed here.</div>
+                        </div>
+                    </td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% include "partials/pagination.html" %}
+    </section>
+</div>
+{% endblock %}

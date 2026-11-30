@@ -8,7 +8,7 @@ from django.utils import timezone
 
 from inventory.models import Stock
 from parties.models import Party
-from sales.models import SalesInvoice
+from sales.models import SalesInvoice, SalesReturn
 
 from .utils import accessible_warehouses
 
@@ -27,14 +27,20 @@ def _nice_ceiling(value):
     return 10 * magnitude
 
 
-def _sales_series(invoices, today):
-    start = today - timedelta(days=CHART_DAYS - 1)
-    totals = {
-        row["date"]: row["total"]
-        for row in invoices.filter(date__gte=start).values("date").annotate(total=Sum("total"))
+def _daily_totals(queryset, start):
+    return {
+        row["date"]: row["total"] or Decimal("0")
+        for row in queryset.filter(date__gte=start).values("date").annotate(total=Sum("total"))
     }
+
+
+def _sales_series(invoices, returns, today):
+    """Net sales (sales minus returns) per day for the chart."""
+    start = today - timedelta(days=CHART_DAYS - 1)
+    sold = _daily_totals(invoices, start)
+    returned = _daily_totals(returns, start)
     days = [start + timedelta(days=i) for i in range(CHART_DAYS)]
-    values = [totals.get(d) or Decimal("0") for d in days]
+    values = [max(sold.get(d, Decimal("0")) - returned.get(d, Decimal("0")), Decimal("0")) for d in days]
     axis_max = _nice_ceiling(max(values))
     bars = [
         {
@@ -59,10 +65,16 @@ def dashboard(request):
     today = timezone.localdate()
     warehouses = accessible_warehouses(request.user)
     invoices = SalesInvoice.objects.filter(warehouse__in=warehouses)
+    returns = SalesReturn.objects.filter(warehouse__in=warehouses)
 
-    today_stats = invoices.filter(date=today).aggregate(total=Sum("total"), count=Count("id"))
-    todays_sales = today_stats["total"] or Decimal("0")
-    yesterdays_sales = invoices.filter(date=today - timedelta(days=1)).aggregate(t=Sum("total"))["t"] or Decimal("0")
+    def net_sales(day):
+        sold = invoices.filter(date=day).aggregate(t=Sum("total"))["t"] or Decimal("0")
+        back = returns.filter(date=day).aggregate(t=Sum("total"))["t"] or Decimal("0")
+        return sold - back
+
+    today_stats = invoices.filter(date=today).aggregate(count=Count("id"))
+    todays_sales = net_sales(today)
+    yesterdays_sales = net_sales(today - timedelta(days=1))
     sales_change = (
         round((todays_sales - yesterdays_sales) / yesterdays_sales * 100) if yesterdays_sales else None
     )
@@ -81,7 +93,7 @@ def dashboard(request):
         "low_stock_items": low_stock[:5],
         "total_receivable": sum(balances, Decimal("0")),
         "dues_party_count": len(balances),
-        "chart": _sales_series(invoices, today),
+        "chart": _sales_series(invoices, returns, today),
         "recent_sales": invoices.select_related("party", "warehouse").order_by("-created_at")[:6],
     }
     return render(request, "dashboard.html", context)

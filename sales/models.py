@@ -47,6 +47,44 @@ class SalesInvoiceItem(models.Model):
     item = models.ForeignKey(Item, on_delete=models.PROTECT)
     quantity = models.DecimalField(max_digits=12, decimal_places=2)
     unit_price = models.DecimalField(max_digits=12, decimal_places=2)
+    # The item's cost when it was sold, so profit stays right after cost prices change.
+    unit_cost = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+
+    @property
+    def line_total(self):
+        return self.quantity * self.unit_price
+
+
+class SalesReturn(models.Model):
+    """Goods brought back against a sales invoice (all or part of it)."""
+
+    class RefundMode(models.TextChoices):
+        CASH = "CASH", "Refund cash"
+        KHATA = "KHATA", "Reduce customer's due (khata)"
+
+    return_no = models.CharField(max_length=30, unique=True)
+    invoice = models.ForeignKey(SalesInvoice, on_delete=models.PROTECT, related_name="returns")
+    warehouse = models.ForeignKey(Warehouse, on_delete=models.PROTECT, related_name="sales_returns")
+    date = models.DateField()
+    total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    refund_mode = models.CharField(max_length=10, choices=RefundMode.choices, default=RefundMode.CASH)
+    reason = models.CharField(max_length=255, blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    created_at = models.DateTimeField(auto_now_add=True)
+    history = HistoricalRecords()
+
+    def __str__(self):
+        return self.return_no
+
+
+class SalesReturnItem(models.Model):
+    sales_return = models.ForeignKey(SalesReturn, on_delete=models.CASCADE, related_name="items")
+    invoice_item = models.ForeignKey(SalesInvoiceItem, on_delete=models.PROTECT, related_name="return_lines")
+    item = models.ForeignKey(Item, on_delete=models.PROTECT)
+    quantity = models.DecimalField(max_digits=12, decimal_places=2)
+    # Price actually charged per unit (after the invoice's discount share).
+    unit_price = models.DecimalField(max_digits=12, decimal_places=2)
+    unit_cost = models.DecimalField(max_digits=12, decimal_places=2, default=0)
 
     @property
     def line_total(self):

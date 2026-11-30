@@ -1,6 +1,7 @@
 from django.db import transaction
+from django.utils import timezone
 
-from .models import Stock, StockTransfer, StockTransferItem
+from .models import Stock, StockAdjustment, StockTransfer, StockTransferItem
 
 
 class InsufficientStockError(Exception):
@@ -38,3 +39,21 @@ def complete_transfer(*, from_warehouse, to_warehouse, date, lines, user, note="
         StockTransferItem.objects.create(transfer=transfer, item=item, quantity=quantity)
 
     return transfer
+
+
+@transaction.atomic
+def adjust_stock(*, warehouse, item, new_quantity, reason, user, note=""):
+    """Set `item`'s stock at `warehouse` to `new_quantity`, recording why."""
+    if new_quantity < 0:
+        raise ValueError("Quantity can't be negative.")
+    stock, _ = Stock.objects.select_for_update().get_or_create(item=item, warehouse=warehouse)
+    if stock.quantity == new_quantity:
+        raise ValueError(f"{item.name} is already at {new_quantity:g} in {warehouse.name}.")
+    adjustment = StockAdjustment.objects.create(
+        warehouse=warehouse, item=item, date=timezone.localdate(),
+        quantity_before=stock.quantity, quantity_after=new_quantity,
+        unit_cost=item.cost_price, reason=reason, note=note[:255], created_by=user,
+    )
+    stock.quantity = new_quantity
+    stock.save()
+    return adjustment

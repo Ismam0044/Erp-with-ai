@@ -1,0 +1,7 @@
+{# One form field: label, widget, help text and errors. Usage: {% include "partials/field.html" with f=form.name %} #}
+<div>
+    <label class="label" for="{{ f.id_for_label }}">{{ f.label }}{% if f.field.required %} <span class="text-rose-500">*</span>{% endif %}</label>
+    {{ f }}
+    {% if f.help_text %}<p class="mt-1 text-[11px] text-ink-3">{{ f.help_text }}</p>{% endif %}
+    {% for error in f.errors %}<p class="mt-1 flex items-center gap-1 text-xs font-medium text-rose-600 dark:text-rose-400">{% icon "circle-alert" "size-3.5" %} {{ error }}</p>{% endfor %}
+</div>

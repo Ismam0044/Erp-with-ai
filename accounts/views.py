@@ -8,6 +8,7 @@ from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from core.export import xlsx_response
 from core.utils import accessible_warehouses, date_param, resolve_warehouse
 
 from .models import CashBookEntry
@@ -36,6 +37,18 @@ def cash_book(request):
     )
     cash_in = totals["cash_in"] or Decimal("0")
     cash_out = totals["cash_out"] or Decimal("0")
+
+    if request.GET.get("export") == "xlsx":
+        return xlsx_response(
+            f"cash-book-{date_from}-to-{date_to}", "Cash book",
+            ["Date", "Category", "Details", "Reference", "Warehouse", "Cash in", "Cash out", "By"],
+            [[e.date, e.category, e.description, e.reference, e.warehouse.name,
+              e.amount if e.entry_type == CashBookEntry.EntryType.IN else None,
+              e.amount if e.entry_type == CashBookEntry.EntryType.OUT else None,
+              e.created_by.username] for e in entries],
+            money_columns=[5, 6],
+            totals=["Total", "", "", "", "", cash_in, cash_out, f"Net {cash_in - cash_out:,.2f}"],
+        )
 
     context = {
         "warehouses": warehouses,

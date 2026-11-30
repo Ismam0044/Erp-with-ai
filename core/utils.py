@@ -37,3 +37,33 @@ def date_param(request, name, default):
         except ValueError:
             pass
     return default
+
+
+def item_by_code(code):
+    """The active item whose code/barcode is exactly `code` (case-insensitive), or None."""
+    from inventory.models import Item
+
+    code = (code or "").strip()
+    if not code:
+        return None
+    return Item.objects.filter(is_active=True, code__iexact=code).select_related("unit").first()
+
+
+def scan_not_found(code):
+    """Empty htmx response that pops an error toast; nothing in the cart changes."""
+    import json
+
+    from django.http import HttpResponse
+
+    response = HttpResponse(status=204)
+    message = f"No item with code \"{code.strip()}\"."
+    response["HX-Trigger"] = json.dumps({"erp:toast": {"level": "error", "message": message}})
+    return response
+
+
+def scanned_trigger(response, item):
+    """Tell the page which item a barcode scan added (it highlights the cart line)."""
+    import json
+
+    response["HX-Trigger"] = json.dumps({"erp:scanned": {"itemId": str(item.id), "name": item.name}})
+    return response

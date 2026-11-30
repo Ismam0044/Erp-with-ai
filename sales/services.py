@@ -1,4 +1,7 @@
+from decimal import ROUND_HALF_UP, Decimal
+
 from django.db import transaction
+from django.db.models import Sum
 from django.utils import timezone
 
 from accounts.models import CashBookEntry
@@ -6,12 +9,11 @@ from core.numbering import create_with_invoice_no
 from inventory.models import Item, Stock
 from parties.models import LedgerEntry
 
-from .models import SalesInvoice, SalesInvoiceItem
+from .models import SalesInvoice, SalesInvoiceItem, SalesReturn, SalesReturnItem
 
 
 class InsufficientStockError(Exception):
     pass
-
 
 
 @transaction.atomic
@@ -67,7 +69,8 @@ def complete_sale(*, warehouse, party, payment_type, paid_amount, discount, cart
         stock.save()
 
         SalesInvoiceItem.objects.create(
-            invoice=invoice, item=item, quantity=line["quantity"], unit_price=line["unit_price"]
+            invoice=invoice, item=item, quantity=line["quantity"], unit_price=line["unit_price"],
+            unit_cost=item.cost_price,
         )
 
     due = total - paid_amount
@@ -96,3 +99,97 @@ def complete_sale(*, warehouse, party, payment_type, paid_amount, discount, cart
 
     cart.clear()
     return invoice
+
+
+CENT = Decimal("0.01")
+SALES_RETURN_CATEGORY = "Sales return"
+
+
+def returnable_lines(invoice):
+    """Invoice lines with how much has been returned already and what's left."""
+    returned = dict(
+        SalesReturnItem.objects.filter(invoice_item__invoice=invoice)
+        .values_list("invoice_item").annotate(q=Sum("quantity"))
+    )
+    lines = []
+    for line in invoice.items.select_related("item", "item__unit").order_by("id"):
+        done = returned.get(line.id, Decimal("0"))
+        lines.append({"line": line, "returned": done, "returnable": line.quantity - done})
+    return lines
+
+
+@transaction.atomic
+def complete_return(*, invoice, quantities, refund_mode, reason, user):
+    """Take goods back against `invoice`.
+
+    quantities: {invoice_item_id: Decimal}. Stock goes back to the invoice's
+    warehouse. The refund is the price actually paid (the invoice discount is
+    shared across lines). A walk-in customer is refunded the way they paid; a
+    customer with a khata can be refunded in cash or have their due reduced.
+    """
+    invoice = SalesInvoice.objects.select_for_update().get(pk=invoice.pk)
+    if invoice.status == SalesInvoice.Status.CANCELLED:
+        raise ValueError("Everything on this invoice has already been returned.")
+    if refund_mode not in SalesReturn.RefundMode.values:
+        raise ValueError("Choose how to refund the customer.")
+    if invoice.party is None and refund_mode == SalesReturn.RefundMode.KHATA:
+        raise ValueError("A walk-in customer has no khata. Refund them instead.")
+
+    # Share of the invoice discount carried by each taka of goods.
+    factor = (invoice.total / invoice.subtotal) if invoice.subtotal else Decimal("1")
+    picked = []
+    for entry in returnable_lines(invoice):
+        qty = quantities.get(entry["line"].id, Decimal("0"))
+        if qty < 0:
+            raise ValueError("Return quantities can't be negative.")
+        if qty > entry["returnable"]:
+            raise ValueError(
+                f"Only {entry['returnable']:g} of {entry['line'].item.name} can be returned."
+            )
+        if qty > 0:
+            picked.append((entry["line"], qty))
+    if not picked:
+        raise ValueError("Enter a quantity for at least one item.")
+
+    sales_return = create_with_invoice_no(
+        SalesReturn, "SR", invoice.warehouse, number_field="return_no",
+        invoice=invoice,
+        date=timezone.localdate(),
+        refund_mode=refund_mode,
+        reason=reason[:255],
+        created_by=user,
+    )
+    total = Decimal("0")
+    for line, qty in picked:
+        unit_price = (line.unit_price * factor).quantize(CENT, ROUND_HALF_UP)
+        SalesReturnItem.objects.create(
+            sales_return=sales_return, invoice_item=line, item=line.item,
+            quantity=qty, unit_price=unit_price, unit_cost=line.unit_cost,
+        )
+        stock, _ = Stock.objects.select_for_update().get_or_create(item=line.item, warehouse=invoice.warehouse)
+        stock.quantity += qty
+        stock.save()
+        total += qty * unit_price
+    total = total.quantize(CENT, ROUND_HALF_UP)
+    sales_return.total = total
+    sales_return.save(update_fields=["total"])
+
+    label = f"Return {sales_return.return_no} (invoice {invoice.invoice_no})"
+    if refund_mode == SalesReturn.RefundMode.KHATA:
+        LedgerEntry.objects.create(
+            party=invoice.party, date=sales_return.date, entry_type=LedgerEntry.EntryType.CREDIT,
+            amount=total, reference=sales_return.return_no, description=label, created_by=user,
+        )
+    elif invoice.party is not None or invoice.payment_type == SalesInvoice.PaymentType.CASH:
+        # Cash leaves the drawer. (A walk-in who paid by bKash/card is refunded
+        # the same way, outside the cash book.)
+        CashBookEntry.objects.create(
+            warehouse=invoice.warehouse, date=sales_return.date, entry_type=CashBookEntry.EntryType.OUT,
+            amount=total, category=SALES_RETURN_CATEGORY, reference=sales_return.return_no,
+            description=label, created_by=user,
+        )
+
+    if all(e["returnable"] == 0 for e in returnable_lines(invoice)):
+        invoice.status = SalesInvoice.Status.CANCELLED
+        invoice.save(update_fields=["status"])
+    return sales_return

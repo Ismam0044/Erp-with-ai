@@ -4,8 +4,11 @@
 {% block content %}
 <div class="mx-auto max-w-2xl">
     <div class="mb-4 flex items-center justify-between gap-3 print:hidden">
-        <a href="{% url 'sales:pos' %}" class="btn-ghost btn-sm -ml-3">{% icon "arrow-left" "size-4" %} Back to POS</a>
-        <div class="flex gap-2">
+        <a href="{% url 'sales:invoice_list' %}" class="btn-ghost btn-sm -ml-3">{% icon "arrow-left" "size-4" %} <span class="hidden sm:inline">All</span> invoices</a>
+        <div class="flex flex-wrap justify-end gap-2">
+            {% if can_return %}
+            <a href="{% url 'sales:return_create' invoice.pk %}" class="btn-secondary" title="Take items back from the customer">{% icon "undo-2" "size-4" %} Return</a>
+            {% endif %}
             <button type="button" data-print="thermal" class="btn-secondary" title="Print an 80mm slip for a receipt printer">{% icon "receipt-text" "size-4" %} <span class="hidden sm:inline">Print</span> receipt</button>
             <button type="button" data-print="a4" class="btn-secondary" title="Print a full-page A4 invoice">{% icon "printer" "size-4" %} <span class="hidden sm:inline">Print</span> A4</button>
             <a href="{% url 'sales:pos' %}" class="btn-primary">{% icon "plus" "size-4" %} New sale</a>
@@ -23,7 +26,9 @@
                     <div class="num mt-0.5 text-sm text-white/75 print:text-ink-3">{{ invoice.invoice_no }}</div>
                 </div>
                 <span class="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold ring-1 ring-white/25 print:ring-line">
-                    {% icon "badge-check" "size-3.5" %} {{ invoice.get_status_display }}
+                    {% if invoice.status == "CANCELLED" %}{% icon "undo-2" "size-3.5" %} Fully returned
+                    {% elif returns %}{% icon "undo-2" "size-3.5" %} Partly returned
+                    {% else %}{% icon "badge-check" "size-3.5" %} Paid{% if invoice.due_amount > 0 %} in part{% endif %}{% endif %}
                 </span>
             </div>
         </div>
@@ -76,6 +81,30 @@
                 {% endif %}
             </dl>
         </div>
+
+        {% if returns %}
+        <div class="border-t border-line px-8 py-6">
+            <div class="mb-3 flex items-center justify-between">
+                <div class="eyebrow">Returns</div>
+                <div class="num text-sm font-semibold text-rose-600 dark:text-rose-400">− ৳{{ returned_total|floatformat:"2g" }}</div>
+            </div>
+            <ul class="space-y-3">
+            {% for r in returns %}
+                <li class="rounded-xl border border-line bg-surface-2 p-3 text-[13px]">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="num font-semibold">{{ r.return_no }}</span>
+                        <span class="text-ink-3">{{ r.date|date:"j M Y" }} · {{ r.get_refund_mode_display }} · by {{ r.created_by.get_full_name|default:r.created_by.username }}</span>
+                    </div>
+                    <div class="mt-1 text-ink-2">
+                        {% for it in r.items.all %}{{ it.item.name }} × {{ it.quantity|floatformat:"-2" }}{% if not forloop.last %}, {% endif %}{% endfor %}
+                        {% if r.reason %}<span class="text-ink-3"> · “{{ r.reason }}”</span>{% endif %}
+                    </div>
+                    <div class="num mt-1 text-right font-semibold">৳{{ r.total|floatformat:"2g" }}</div>
+                </li>
+            {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
 
         <div class="border-t border-line bg-surface-2 px-8 py-4 text-center text-xs text-ink-3">Thank you for shopping with us!</div>
     </article>

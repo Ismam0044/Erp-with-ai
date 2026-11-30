@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Items · A2i ERP{% endblock %}
+{% block page_title %}Items{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+    <div>
+        <h2 class="font-display text-xl font-bold">Items</h2>
+        <p class="mt-0.5 text-sm text-ink-3">Your product catalogue: prices, codes and stock on hand.</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+        <a href="?{{ request.GET.urlencode }}&export=xlsx" hx-boost="false" class="btn-secondary">{% icon "file-spreadsheet" "size-4" %} Excel</a>
+        <a href="{% url 'inventory:adjustments' %}" class="btn-secondary">{% icon "sliders-horizontal" "size-4" %} Adjust stock</a>
+        <a href="{% url 'inventory:item_create' %}" class="btn-primary">{% icon "package-plus" "size-4" %} New item</a>
+    </div>
+</div>
+
+<form method="get" class="card mb-6 grid grid-cols-2 items-end gap-3 p-4 md:flex">
+    <div class="input-group col-span-2 md:flex-1">
+        {% icon "search" %}
+        <input type="search" name="q" value="{{ q }}" class="input input-sm" placeholder="Name or code…" aria-label="Search items">
+    </div>
+    <select name="group" class="input input-sm md:w-44" aria-label="Group" onchange="this.form.requestSubmit()">
+        <option value="">All groups</option>
+        {% for g in groups %}<option value="{{ g.id }}" {% if group_id == g.id|stringformat:"s" %}selected{% endif %}>{{ g.name }}</option>{% endfor %}
+    </select>
+    <select name="status" class="input input-sm md:w-36" aria-label="Status" onchange="this.form.requestSubmit()">
+        <option value="active" {% if status == "active" %}selected{% endif %}>Active</option>
+        <option value="inactive" {% if status == "inactive" %}selected{% endif %}>Inactive</option>
+        <option value="all" {% if status == "all" %}selected{% endif %}>All</option>
+    </select>
+    <button class="btn-secondary btn-sm col-span-2 h-9">{% icon "filter" "size-3.5" %} Apply</button>
+</form>
+
+<section class="card overflow-hidden">
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr>
+                <th>Item</th><th class="hidden md:table-cell">Group</th>
+                <th class="text-right">Cost</th><th class="text-right">Price</th><th class="hidden text-right sm:table-cell">Margin</th>
+                <th class="text-right">On hand</th><th class="w-10"></th>
+            </tr></thead>
+            <tbody>
+            {% for item in page %}
+                <tr>
+                    <td>
+                        <a href="{% url 'inventory:item_edit' item.pk %}" class="font-semibold hover:text-brand-600 dark:hover:text-brand-400">{{ item.name }}</a>
+                        <div class="text-xs text-ink-3">{{ item.code|default:"No code" }}{% if not item.is_active %} · <span class="text-rose-600">inactive</span>{% endif %}</div>
+                    </td>
+                    <td class="hidden text-ink-2 md:table-cell">{{ item.group.name }}</td>
+                    <td class="num text-right text-ink-2">৳{{ item.cost_price|floatformat:"2g" }}</td>
+                    <td class="num text-right font-semibold">৳{{ item.sale_price|floatformat:"2g" }}</td>
+                    <td class="num hidden text-right sm:table-cell">
+                        {% if item.margin_pct is not None %}
+                            <span class="{% if item.margin_pct < 0 %}font-semibold text-rose-600 dark:text-rose-400{% else %}text-ink-2{% endif %}">{{ item.margin_pct|floatformat:1 }}%</span>
+                        {% else %}<span class="text-ink-3">—</span>{% endif %}
+                    </td>
+                    <td class="num text-right">
+                        {% if item.on_hand <= 0 %}<span class="badge-red">{{ item.on_hand|floatformat:"-2" }}</span>
+                        {% elif item.on_hand <= item.reorder_level %}<span class="badge-amber">{{ item.on_hand|floatformat:"-2" }}</span>
+                        {% else %}<span class="font-semibold">{{ item.on_hand|floatformat:"-2" }}</span>{% endif %}
+                        <span class="text-xs text-ink-3">{{ item.unit.short_name }}</span>
+                    </td>
+                    <td><a href="{% url 'inventory:item_edit' item.pk %}" class="btn-icon-sm" aria-label="Edit {{ item.name }}">{% icon "pencil" "size-4" %}</a></td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="7" class="p-0!">
+                    <div class="empty">
+                        <div class="empty-icon">{% icon "package-open" %}</div>
+                        <div class="empty-title">No items found</div>
+                        <div class="empty-text">Change the filters, or add your first item.</div>
+                        <a href="{% url 'inventory:item_create' %}" class="btn-primary btn-sm mt-2">{% icon "package-plus" "size-3.5" %} New item</a>
+                    </div>
+                </td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include "partials/pagination.html" %}
+</section>
+{% endblock %}

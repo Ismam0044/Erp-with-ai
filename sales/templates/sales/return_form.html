@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Return · {{ invoice.invoice_no }} · A2i ERP{% endblock %}
+{% block page_title %}Sales return{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-3xl">
+    <a href="{% url 'sales:receipt' invoice.pk %}" class="btn-ghost btn-sm -ml-3 mb-4">{% icon "arrow-left" "size-4" %} Invoice {{ invoice.invoice_no }}</a>
+
+    <form method="post" id="return-form" class="card overflow-hidden" data-factor="{{ factor }}">
+        {% csrf_token %}
+        <div class="card-header bg-surface-2/60">
+            <div>
+                <h2 class="card-title">
+                    <span class="grid size-8 place-items-center rounded-lg bg-linear-to-br from-amber-400 to-rose-500 text-white">{% icon "undo-2" "size-4" %}</span>
+                    Return items
+                </h2>
+                <p class="mt-1 text-xs text-ink-3">
+                    {{ invoice.party.name|default:"Walk-in customer" }} · {{ invoice.date|date:"j M Y" }} · {{ invoice.warehouse.name }}
+                    {% if invoice.discount %} · prices include this invoice's discount share{% endif %}
+                </p>
+            </div>
+            <button type="button" class="btn-secondary btn-sm" data-return-all>{% icon "list" "size-3.5" %} Return everything</button>
+        </div>
+
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Item</th><th class="text-right">Sold</th><th class="text-right">Returned</th><th class="text-right">Price</th><th class="w-36 text-right">Return qty</th></tr></thead>
+                <tbody>
+                {% for entry in lines %}
+                    {% with line=entry.line %}
+                    <tr>
+                        <td class="font-medium">{{ line.item.name }}</td>
+                        <td class="num text-right">{{ line.quantity|floatformat:"-2" }} <span class="text-ink-3">{{ line.item.unit.short_name }}</span></td>
+                        <td class="num text-right text-ink-3">{{ entry.returned|floatformat:"-2" }}</td>
+                        <td class="num text-right">৳{{ line.unit_price|floatformat:"2g" }}</td>
+                        <td class="text-right">
+                            {% if entry.returnable > 0 %}
+                                <input type="number" name="qty_{{ line.id }}" min="0" max="{{ entry.returnable|stringformat:'s' }}" step="0.01" value=""
+                                       placeholder="0" data-price="{{ line.unit_price|stringformat:'s' }}" data-max="{{ entry.returnable|stringformat:'s' }}"
+                                       class="input input-sm num ml-auto w-28 text-right" aria-label="Quantity of {{ line.item.name }} to return">
+                                <div class="mt-1 text-[11px] text-ink-3">max {{ entry.returnable|floatformat:"-2" }}</div>
+                            {% else %}
+                                <span class="badge-slate">All returned</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endwith %}
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="grid gap-4 border-t border-line bg-surface-2/40 p-5 sm:grid-cols-2">
+            <div>
+                <span class="label">Refund</span>
+                {% if invoice.party %}
+                <div class="segmented grid-cols-2" role="radiogroup" aria-label="Refund method">
+                    {% for val, label in refund_modes %}
+                        <input type="radio" name="refund_mode" id="refund-{{ val }}" value="{{ val }}" {% if val == "KHATA" and invoice.due_amount > 0 or val == "CASH" and invoice.due_amount <= 0 %}checked{% endif %}>
+                        <label for="refund-{{ val }}">{% if val == "CASH" %}Cash{% else %}Reduce due{% endif %}</label>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <input type="hidden" name="refund_mode" value="CASH">
+                <p class="rounded-xl bg-surface-3 px-3 py-2 text-[13px] text-ink-2">Walk-in sale: refund the customer the way they paid ({{ invoice.get_payment_type_display }}).</p>
+                {% endif %}
+            </div>
+            <div>
+                <label class="label" for="id-reason">Reason</label>
+                <input type="text" id="id-reason" name="reason" maxlength="255" class="input input-sm" placeholder="e.g. Damaged packet, wrong size">
+            </div>
+        </div>
+
+        <div class="flex flex-col gap-3 border-t border-line p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+                <div class="text-xs font-semibold text-ink-3">Refund total</div>
+                <div id="return-total" class="num font-display text-2xl font-extrabold tracking-tight">৳0.00</div>
+            </div>
+            <button type="submit" class="btn-primary btn-lg">{% icon "circle-check" "size-5" %} Save return</button>
+        </div>
+    </form>
+    <p class="mt-3 flex items-center gap-1.5 px-1 text-xs text-ink-3">{% icon "info" "size-3.5" %} Returned items go back into {{ invoice.warehouse.name }}'s stock.</p>
+</div>
+{% endblock %}

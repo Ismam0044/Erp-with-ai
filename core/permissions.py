@@ -14,6 +14,8 @@ AREA_ROLES = {
     "purchase": (MANAGER, STOCK_KEEPER),
     "inventory": (MANAGER, STOCK_KEEPER),
     "parties": (MANAGER, CASHIER),
+    # Taking goods back pays money out, so only managers can do it.
+    "returns": (MANAGER,),
     "accounts": (MANAGER,),
     "reports": (MANAGER,),
     # The chat can read every sales/dues/cash figure, so it's manager-level.

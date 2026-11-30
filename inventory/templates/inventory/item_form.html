@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}{% if item %}{{ item.name }}{% else %}New item{% endif %} · A2i ERP{% endblock %}
+{% block page_title %}{% if item %}Edit item{% else %}New item{% endif %}{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-3xl">
+    <a href="{% url 'inventory:item_list' %}" class="btn-ghost btn-sm -ml-3 mb-4">{% icon "arrow-left" "size-4" %} Items</a>
+
+    <form method="post" class="card overflow-hidden" novalidate>
+        {% csrf_token %}
+        <div class="card-header bg-surface-2/60">
+            <h2 class="card-title">
+                <span class="grid size-8 place-items-center rounded-lg bg-linear-to-br from-brand-500 to-violet-600 text-white shadow-glow">{% icon "package" "size-4" %}</span>
+                {% if item %}{{ item.name }}{% else %}New item{% endif %}
+            </h2>
+            {% if item %}<a href="{% url 'inventory:adjustments' %}?item={{ item.pk }}" class="btn-ghost btn-sm">{% icon "sliders-horizontal" "size-3.5" %} Adjust stock</a>{% endif %}
+        </div>
+
+        {% if form.non_field_errors %}
+        <div class="mx-5 mt-5 rounded-xl bg-rose-500/10 px-4 py-3 text-sm font-medium text-rose-700 dark:text-rose-300">{{ form.non_field_errors|join:" " }}</div>
+        {% endif %}
+
+        <div class="space-y-6 p-5">
+            <fieldset class="grid gap-4 sm:grid-cols-2">
+                <legend class="eyebrow mb-3">Details</legend>
+                <div class="sm:col-span-2">{% include "partials/field.html" with f=form.name %}</div>
+                <div class="sm:col-span-2">
+                    {% include "partials/field.html" with f=form.code %}
+                    <p class="mt-1 flex items-center gap-1 text-[11px] text-ink-3">{% icon "scan-barcode" "size-3.5" %} Click the box and scan the product's barcode to fill it in.</p>
+                </div>
+                {% include "partials/field.html" with f=form.group %}
+                {% include "partials/field.html" with f=form.new_group %}
+                {% include "partials/field.html" with f=form.unit %}
+                {% include "partials/field.html" with f=form.new_unit %}
+            </fieldset>
+
+            <fieldset class="grid gap-4 border-t border-line pt-6 sm:grid-cols-3">
+                <legend class="eyebrow mb-3 pt-6">Pricing &amp; stock</legend>
+                {% include "partials/field.html" with f=form.cost_price %}
+                {% include "partials/field.html" with f=form.sale_price %}
+                {% include "partials/field.html" with f=form.reorder_level %}
+                {% if form.opening_stock %}
+                <div>{% include "partials/field.html" with f=form.opening_stock %}</div>
+                <div class="sm:col-span-2">
+                    <label class="label" for="id-opening-wh">Opening stock goes into</label>
+                    <select id="id-opening-wh" name="opening_warehouse" class="input">
+                        {% for w in warehouses %}<option value="{{ w.id }}" {% if request.POST.opening_warehouse == w.id|stringformat:"s" %}selected{% endif %}>{{ w.name }}</option>{% endfor %}
+                    </select>
+                </div>
+                {% endif %}
+            </fieldset>
+
+            {% if stock_rows %}
+            <div class="border-t border-line pt-6">
+                <div class="eyebrow mb-3">Stock on hand</div>
+                <div class="flex flex-wrap gap-2">
+                    {% for s in stock_rows %}<span class="badge-slate num">{{ s.warehouse.name }}: {{ s.quantity|floatformat:"-2" }} {{ item.unit.short_name }}</span>{% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <label class="flex items-center gap-2.5 border-t border-line pt-6 text-sm font-medium">
+                {{ form.is_active }} {{ form.is_active.label }}
+            </label>
+        </div>
+
+        <div class="flex flex-col-reverse gap-2 border-t border-line bg-surface-2/40 p-5 sm:flex-row sm:justify-end">
+            <a href="{% url 'inventory:item_list' %}" class="btn-ghost">Cancel</a>
+            {% if not item %}<button type="submit" name="add_another" value="1" class="btn-secondary">Save &amp; add another</button>{% endif %}
+            <button type="submit" class="btn-primary">{% icon "circle-check" "size-4" %} {% if item %}Save changes{% else %}Add item{% endif %}</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

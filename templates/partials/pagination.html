@@ -1,0 +1,14 @@
+{# Expects `page` (a Paginator page). Keeps the current filters in the links. #}
+{% if page.paginator.num_pages > 1 %}
+<nav class="flex items-center justify-between gap-3 border-t border-line px-5 py-3 text-[13px] text-ink-3" aria-label="Pages">
+    <span class="num">{{ page.start_index }}–{{ page.end_index }} of {{ page.paginator.count }}</span>
+    <div class="flex gap-1.5">
+        {% if page.has_previous %}
+            <a class="btn-secondary btn-sm" href="?{% for k, v in request.GET.items %}{% if k != 'page' %}{{ k }}={{ v|urlencode }}&{% endif %}{% endfor %}page={{ page.previous_page_number }}">{% icon "arrow-left" "size-3.5" %} Previous</a>
+        {% endif %}
+        {% if page.has_next %}
+            <a class="btn-secondary btn-sm" href="?{% for k, v in request.GET.items %}{% if k != 'page' %}{{ k }}={{ v|urlencode }}&{% endif %}{% endfor %}page={{ page.next_page_number }}">Next {% icon "arrow-right" "size-3.5" %}</a>
+        {% endif %}
+    </div>
+</nav>
+{% endif %}

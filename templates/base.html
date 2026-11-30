@@ -193,7 +193,63 @@
                 if (e.target.id === 'discount-input' || e.target.id === 'id-paid-amount') recomputeCart();
             });
 
-            function onPage() { initToasts(); recomputeCart(); updateCartBar(); }
+            // Toasts raised by htmx responses (HX-Trigger: {"erp:toast": {...}}).
+            function showToast(message, level) {
+                var box = document.getElementById('toasts');
+                if (!box) {
+                    box = document.createElement('div');
+                    box.id = 'toasts';
+                    box.className = 'pointer-events-none fixed inset-x-4 top-4 z-60 flex flex-col items-end gap-2 sm:left-auto sm:w-96 print:hidden';
+                    box.setAttribute('aria-live', 'polite');
+                    document.body.appendChild(box);
+                }
+                var tpl = document.getElementById('toast-template-' + (level || 'info')) || document.getElementById('toast-template-info');
+                var node = tpl.content.firstElementChild.cloneNode(true);
+                node.querySelector('[data-toast-text]').textContent = message;
+                box.appendChild(node);
+                initToasts();
+            }
+            document.addEventListener('erp:toast', function (e) { showToast(e.detail.message, e.detail.level); });
+
+            // Barcode scanners type the code and press Enter. In a POS search
+            // box, Enter adds the item with that exact code to the cart.
+            document.addEventListener('keydown', function (e) {
+                if (e.key !== 'Enter') return;
+                var t = e.target;
+                if (t.matches && t.matches('[data-scan-field]')) { e.preventDefault(); return; }
+                if (!t.matches || !t.matches('input[data-scan-url]')) return;
+                e.preventDefault();
+                var code = t.value.trim();
+                if (!code || !window.htmx) return;
+                htmx.ajax('POST', t.dataset.scanUrl, { target: '#cart-items', swap: 'innerHTML', values: { code: code } });
+            });
+            document.addEventListener('erp:scanned', function (e) {
+                var input = document.querySelector('input[data-scan-url]');
+                if (input) { input.value = ''; htmx.trigger(input, 'search'); input.focus(); }
+                addedItemId = e.detail.itemId;
+                showToast('Added ' + e.detail.name, 'success');
+            });
+
+            // Sales return form: running refund total and "return everything".
+            function recomputeReturn() {
+                var form = document.getElementById('return-form');
+                if (!form) return;
+                var factor = parseFloat(form.dataset.factor || '1') || 1, total = 0;
+                form.querySelectorAll('input[data-price]').forEach(function (inp) {
+                    var q = Math.min(parseFloat(inp.value || '0') || 0, parseFloat(inp.dataset.max));
+                    total += Math.max(q, 0) * parseFloat(inp.dataset.price) * factor;
+                });
+                document.getElementById('return-total').textContent = fmt(total);
+            }
+            document.addEventListener('input', function (e) { if (e.target.closest && e.target.closest('#return-form')) recomputeReturn(); });
+            document.addEventListener('click', function (e) {
+                var btn = e.target.closest && e.target.closest('[data-return-all]');
+                if (!btn) return;
+                document.querySelectorAll('#return-form input[data-max]').forEach(function (inp) { inp.value = inp.dataset.max; });
+                recomputeReturn();
+            });
+
+            function onPage() { initToasts(); recomputeCart(); updateCartBar(); recomputeReturn(); }
             document.addEventListener('DOMContentLoaded', onPage);
             document.addEventListener('htmx:afterSettle', onPage);
             document.addEventListener('htmx:historyRestore', onPage);
@@ -242,8 +298,11 @@
             {% if can.sales or can.purchase %}
             <div class="nav-section">Transactions</div>
             {% if can.sales %}
-            <a href="{% url 'sales:pos' %}" class="nav-link {% if app_name == 'sales' %}active{% endif %}">
+            <a href="{% url 'sales:pos' %}" class="nav-link {% if url_name == 'pos' %}active{% endif %}">
                 {% icon "shopping-cart" %} Sales / POS
+            </a>
+            <a href="{% url 'sales:invoice_list' %}" class="nav-link {% if app_name == 'sales' and url_name != 'pos' %}active{% endif %}">
+                {% icon "receipt-text" %} Sales Invoices
             </a>
             {% endif %}
             {% if can.purchase %}
@@ -265,14 +324,14 @@
                 {% icon "notebook-text" %} Cash Book
             </a>
             {% endif %}
-            {% if user.is_staff %}
-            <a href="/admin/inventory/item/" class="nav-link" hx-boost="false">
-                {% icon "package" %} Items &amp; Stock
-                {% icon "arrow-up-right" "ml-auto size-3.5 opacity-50" %}
-            </a>
-            {% endif %}
             {% if can.inventory %}
-            <a href="{% url 'inventory:transfer_entry' %}" class="nav-link {% if app_name == 'inventory' %}active{% endif %}">
+            <a href="{% url 'inventory:item_list' %}" class="nav-link {% if url_name == 'item_list' or url_name == 'item_create' or url_name == 'item_edit' %}active{% endif %}">
+                {% icon "package" %} Items
+            </a>
+            <a href="{% url 'inventory:adjustments' %}" class="nav-link {% if url_name == 'adjustments' %}active{% endif %}">
+                {% icon "sliders-horizontal" %} Stock Adjustment
+            </a>
+            <a href="{% url 'inventory:transfer_entry' %}" class="nav-link {% if url_name == 'transfer_entry' %}active{% endif %}">
                 {% icon "arrow-left-right" %} Stock Transfer
             </a>
             {% endif %}
@@ -372,6 +431,11 @@
     {% else %}
         {% block auth_content %}{% endblock %}
     {% endif %}
+
+    <!-- Toast templates for messages raised from JavaScript / htmx. -->
+    <template id="toast-template-error"><div class="toast pointer-events-auto flex w-full animate-toast-in items-start gap-3 rounded-2xl border border-line bg-surface/95 p-4 shadow-float backdrop-blur-xl" role="status"><span class="grid size-8 shrink-0 place-items-center rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400">{% icon "circle-alert" "size-4" %}</span><div data-toast-text class="min-w-0 flex-1 pt-1 text-[13px] leading-snug font-medium text-ink"></div><button type="button" class="toast-close btn-icon-sm -mt-0.5 -mr-1" aria-label="Dismiss">{% icon "x" "size-4" %}</button></div></template>
+    <template id="toast-template-success"><div class="toast pointer-events-auto flex w-full animate-toast-in items-start gap-3 rounded-2xl border border-line bg-surface/95 p-4 shadow-float backdrop-blur-xl" role="status"><span class="grid size-8 shrink-0 place-items-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">{% icon "circle-check" "size-4" %}</span><div data-toast-text class="min-w-0 flex-1 pt-1 text-[13px] leading-snug font-medium text-ink"></div><button type="button" class="toast-close btn-icon-sm -mt-0.5 -mr-1" aria-label="Dismiss">{% icon "x" "size-4" %}</button></div></template>
+    <template id="toast-template-info"><div class="toast pointer-events-auto flex w-full animate-toast-in items-start gap-3 rounded-2xl border border-line bg-surface/95 p-4 shadow-float backdrop-blur-xl" role="status"><span class="grid size-8 shrink-0 place-items-center rounded-full bg-brand-500/10 text-brand-600 dark:text-brand-400">{% icon "info" "size-4" %}</span><div data-toast-text class="min-w-0 flex-1 pt-1 text-[13px] leading-snug font-medium text-ink"></div><button type="button" class="toast-close btn-icon-sm -mt-0.5 -mr-1" aria-label="Dismiss">{% icon "x" "size-4" %}</button></div></template>
 
     <!-- ============ Toasts ============ -->
     {% if messages %}

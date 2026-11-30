@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Sales invoices · A2i ERP{% endblock %}
+{% block page_title %}Sales invoices{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+    <div>
+        <h2 class="font-display text-xl font-bold">Sales invoices</h2>
+        <p class="mt-0.5 text-sm text-ink-3">Find a sale to reprint it{% if can.returns %} or take a return{% endif %}.</p>
+    </div>
+    <div class="flex gap-2">
+        <a href="?{{ request.GET.urlencode }}&export=xlsx" hx-boost="false" class="btn-secondary">{% icon "file-spreadsheet" "size-4" %} Excel</a>
+        <a href="{% url 'sales:pos' %}" class="btn-primary">{% icon "plus" "size-4" %} New sale</a>
+    </div>
+</div>
+
+<form method="get" class="card mb-6 grid grid-cols-2 items-end gap-3 p-4 md:flex md:flex-wrap">
+    <div class="input-group col-span-2 md:min-w-64 md:flex-1">
+        {% icon "search" %}
+        <input type="search" name="q" value="{{ q }}" class="input input-sm" placeholder="Invoice no, customer or phone…" aria-label="Search invoices">
+    </div>
+    <div>
+        <label class="label" for="id-from">From</label>
+        <input type="date" id="id-from" name="date_from" class="input input-sm" value="{{ date_from }}">
+    </div>
+    <div>
+        <label class="label" for="id-to">To</label>
+        <input type="date" id="id-to" name="date_to" class="input input-sm" value="{{ date_to }}">
+    </div>
+    {% if warehouses|length > 1 %}
+    <div class="col-span-2 md:min-w-44">
+        <label class="label" for="id-warehouse">Warehouse</label>
+        <select id="id-warehouse" name="warehouse_id" class="input input-sm">
+            <option value="">All warehouses</option>
+            {% for w in warehouses %}<option value="{{ w.id }}" {% if selected_warehouse_id == w.id|stringformat:"s" %}selected{% endif %}>{{ w.name }}</option>{% endfor %}
+        </select>
+    </div>
+    {% endif %}
+    <button class="btn-secondary btn-sm col-span-2 h-9">{% icon "filter" "size-3.5" %} Apply</button>
+</form>
+
+<section class="card overflow-hidden">
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th class="hidden md:table-cell">Warehouse</th><th>Status</th><th class="text-right">Total</th><th class="text-right">Due</th></tr></thead>
+            <tbody>
+            {% for inv in page %}
+                <tr>
+                    <td><a href="{% url 'sales:receipt' inv.pk %}" class="num font-semibold text-brand-600 hover:underline dark:text-brand-400">{{ inv.invoice_no }}</a></td>
+                    <td class="whitespace-nowrap text-ink-2">{{ inv.date|date:"j M Y" }}</td>
+                    <td class="font-medium">{{ inv.party.name|default:"Walk-in" }}</td>
+                    <td class="hidden text-ink-2 md:table-cell">{{ inv.warehouse.name }}</td>
+                    <td>{% if inv.status == "CANCELLED" %}<span class="badge-red">Returned</span>{% else %}<span class="badge-green">{{ inv.get_payment_type_display }}</span>{% endif %}</td>
+                    <td class="num text-right font-semibold">৳{{ inv.total|floatformat:"2g" }}</td>
+                    <td class="num text-right">{% if inv.due_amount > 0 %}<span class="badge-amber">৳{{ inv.due_amount|floatformat:"2g" }}</span>{% else %}<span class="text-ink-3">—</span>{% endif %}</td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="7" class="p-0!">
+                    <div class="empty">
+                        <div class="empty-icon">{% icon "receipt" %}</div>
+                        <div class="empty-title">No invoices found</div>
+                        <div class="empty-text">Try a wider date range or a different search.</div>
+                    </div>
+                </td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include "partials/pagination.html" %}
+</section>
+{% endblock %}

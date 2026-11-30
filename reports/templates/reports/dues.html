@@ -2,7 +2,10 @@
 {% block title %}Dues · A2i ERP{% endblock %}
 {% block page_title %}Dues report{% endblock %}
 {% block content %}
-<a href="{% url 'reports:index' %}" class="btn-ghost btn-sm -ml-3 mb-4">{% icon "arrow-left" "size-4" %} Reports</a>
+<div class="mb-4 flex items-center justify-between gap-3">
+    <a href="{% url 'reports:index' %}" class="btn-ghost btn-sm -ml-3">{% icon "arrow-left" "size-4" %} Reports</a>
+    <a href="?{{ request.GET.urlencode }}&export=xlsx" hx-boost="false" class="btn-secondary btn-sm h-9">{% icon "file-spreadsheet" "size-3.5" %} Excel</a>
+</div>
 
 <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
     <section class="card overflow-hidden">

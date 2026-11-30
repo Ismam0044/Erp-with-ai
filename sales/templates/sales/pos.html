@@ -19,7 +19,7 @@
             </div>
             <div class="input-group flex-1">
                 {% icon "search" %}
-                <input type="text" name="q" class="input" placeholder="Search by item name or code…" aria-label="Search item by name or code"
+                <input type="text" name="q" data-scan-url="{% url 'sales:scan_add' %}" class="input" placeholder="Search name or code, or scan a barcode…" aria-label="Search item by name or code"
                        hx-get="{% url 'sales:item_search' %}"
                        hx-trigger="input changed delay:250ms, search, load"
                        hx-target="#item-grid"

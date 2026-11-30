@@ -70,3 +70,38 @@ class StockTransferItem(models.Model):
     transfer = models.ForeignKey(StockTransfer, on_delete=models.CASCADE, related_name="items")
     item = models.ForeignKey(Item, on_delete=models.PROTECT)
     quantity = models.DecimalField(max_digits=12, decimal_places=2)
+
+
+class StockAdjustment(models.Model):
+    """A manual stock correction: physical count, damage, expiry, loss, opening stock."""
+
+    class Reason(models.TextChoices):
+        COUNT = "COUNT", "Stock count correction"
+        DAMAGED = "DAMAGED", "Damaged"
+        EXPIRED = "EXPIRED", "Expired"
+        LOST = "LOST", "Lost / stolen"
+        OPENING = "OPENING", "Opening stock"
+        OTHER = "OTHER", "Other"
+
+    warehouse = models.ForeignKey(Warehouse, on_delete=models.PROTECT, related_name="stock_adjustments")
+    item = models.ForeignKey(Item, on_delete=models.PROTECT, related_name="stock_adjustments")
+    date = models.DateField()
+    quantity_before = models.DecimalField(max_digits=12, decimal_places=2)
+    quantity_after = models.DecimalField(max_digits=12, decimal_places=2)
+    unit_cost = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    reason = models.CharField(max_length=10, choices=Reason.choices)
+    note = models.CharField(max_length=255, blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    created_at = models.DateTimeField(auto_now_add=True)
+    history = HistoricalRecords()
+
+    @property
+    def change(self):
+        return self.quantity_after - self.quantity_before
+
+    @property
+    def value_change(self):
+        return self.change * self.unit_cost
+
+    def __str__(self):
+        return f"{self.item} @ {self.warehouse}: {self.quantity_before} -> {self.quantity_after}"

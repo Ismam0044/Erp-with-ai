@@ -6,7 +6,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from core.cart import SessionCart
-from core.utils import accessible_warehouses, resolve_warehouse
+from core.utils import accessible_warehouses, item_by_code, resolve_warehouse, scan_not_found, scanned_trigger
 from inventory.models import Item
 from parties.models import Party
 
@@ -73,6 +73,18 @@ def add_to_cart(request):
     cart = SessionCart(request, CART_SESSION_KEY)
     cart.add(item, quantity=1, unit_price=item.cost_price)
     return render(request, "purchase/_cart_update.html", _cart_context(request, warehouse))
+
+
+@area_required("purchase")
+@require_POST
+def scan_add(request):
+    code = request.POST.get("code", "")
+    item = item_by_code(code)
+    if not item:
+        return scan_not_found(code)
+    SessionCart(request, CART_SESSION_KEY).add(item, quantity=1, unit_price=item.cost_price)
+    response = render(request, "purchase/_cart_update.html", _cart_context(request, _current_warehouse(request)))
+    return scanned_trigger(response, item)
 
 
 @area_required("purchase")
