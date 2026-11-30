@@ -178,7 +178,9 @@ div.breadcrumbs a { font-weight: 500; }
   font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
   padding: 12px 16px; border-bottom: 1px solid var(--hairline-color);
 }
-.module h2 a, .module caption a { color: var(--body-medium-color); }
+.module h2 a, .module caption a,
+#nav-sidebar .module caption a, #content-main .module caption a { color: var(--body-medium-color); }
+.module caption a:hover { color: var(--link-fg); }
 #nav-sidebar .module { box-shadow: none; }
 
 /* Tables */

@@ -150,7 +150,6 @@
             }
 
             // Phones: floating cart summary (count + total) that jumps to the cart.
-            var cartInView = false, cartObserver = null;
             function updateCartBar() {
                 var bar = document.getElementById('mobile-cart-bar');
                 if (!bar) return;
@@ -159,19 +158,18 @@
                 bar.querySelector('[data-bar-label]').textContent = lines + ' item' + (lines === 1 ? '' : 's');
                 var grand = document.querySelector('#cart-totals .grand span:last-child');
                 bar.querySelector('[data-bar-total]').textContent = grand ? grand.textContent : 'Ready to transfer';
-                bar.classList.toggle('is-hidden', lines === 0 || cartInView);
-            }
-            function watchCart() {
-                if (cartObserver) { cartObserver.disconnect(); cartObserver = null; }
-                cartInView = false;
+                // Hide once the cart itself is comfortably on screen.
                 var panel = document.getElementById('cart-panel');
-                if (!panel || !document.getElementById('mobile-cart-bar') || !window.IntersectionObserver) return;
-                cartObserver = new IntersectionObserver(function (entries) {
-                    cartInView = entries[0].isIntersecting;
-                    updateCartBar();
-                }, { threshold: 0.2 });
-                cartObserver.observe(panel);
+                var cartInView = panel && panel.getBoundingClientRect().top < window.innerHeight - 160;
+                bar.classList.toggle('is-hidden', lines === 0 || !!cartInView);
             }
+            var barTick = false;
+            window.addEventListener('scroll', function () {
+                if (barTick) return;
+                barTick = true;
+                requestAnimationFrame(function () { barTick = false; updateCartBar(); });
+            }, { passive: true });
+            window.addEventListener('resize', updateCartBar);
 
             // Item added from a tile: glow its cart line and bump the counters.
             document.addEventListener('htmx:afterSettle', function (event) {
@@ -196,13 +194,9 @@
             });
 
             function onPage() { initToasts(); recomputeCart(); updateCartBar(); }
-            document.addEventListener('DOMContentLoaded', function () { watchCart(); onPage(); });
+            document.addEventListener('DOMContentLoaded', onPage);
             document.addEventListener('htmx:afterSettle', onPage);
-            // Boosted navigation replaces <body>: re-attach the cart observer.
-            document.addEventListener('htmx:afterSettle', function (event) {
-                if (event.detail.boosted || event.detail.target === document.body) watchCart();
-            });
-            document.addEventListener('htmx:historyRestore', function () { watchCart(); onPage(); });
+            document.addEventListener('htmx:historyRestore', onPage);
             window.addEventListener('afterprint', function () {
                 document.documentElement.classList.remove('print-thermal');
             });
@@ -370,6 +364,9 @@
                 {% block content %}{% endblock %}
             </div>
         </main>
+        {# Fixed-position UI lives outside the animated wrapper above (a transformed #}
+        {# ancestor would turn position:fixed into position:absolute). #}
+        {% block floating %}{% endblock %}
     </div>
     {% endwith %}
     {% else %}

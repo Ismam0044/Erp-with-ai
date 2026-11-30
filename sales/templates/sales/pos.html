@@ -39,5 +39,8 @@
         {% include "sales/_cart_panel.html" %}
     </aside>
 </div>
+{% endblock %}
+
+{% block floating %}
 {% include "partials/mobile_cart_bar.html" with action="Checkout" bar_icon="shopping-cart" %}
 {% endblock %}
