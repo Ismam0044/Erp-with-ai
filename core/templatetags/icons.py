@@ -25,3 +25,16 @@ def icon(name, css_class="", **attrs):
     return mark_safe(_SVG.format(
         name=name, extra=f" {escape(css_class)}" if css_class else "", attrs=attr_html, body=body,
     ))
+
+
+@register.filter
+def money(value, decimals=2):
+    """Taka amount with thousands separators and a proper minus sign: −৳1,234.50."""
+    from decimal import Decimal, InvalidOperation
+
+    try:
+        amount = Decimal(value)
+    except (InvalidOperation, TypeError, ValueError):
+        return value
+    text = f"{abs(amount):,.{int(decimals)}f}"
+    return f"−৳{text}" if amount < 0 else f"৳{text}"

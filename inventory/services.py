@@ -1,6 +1,8 @@
 from django.db import transaction
 from django.utils import timezone
 
+from core.utils import fmt_qty
+
 from .models import Stock, StockAdjustment, StockTransfer, StockTransferItem
 
 
@@ -48,7 +50,7 @@ def adjust_stock(*, warehouse, item, new_quantity, reason, user, note=""):
         raise ValueError("Quantity can't be negative.")
     stock, _ = Stock.objects.select_for_update().get_or_create(item=item, warehouse=warehouse)
     if stock.quantity == new_quantity:
-        raise ValueError(f"{item.name} is already at {new_quantity:g} in {warehouse.name}.")
+        raise ValueError(f"{item.name} is already at {fmt_qty(new_quantity)} in {warehouse.name}.")
     adjustment = StockAdjustment.objects.create(
         warehouse=warehouse, item=item, date=timezone.localdate(),
         quantity_before=stock.quantity, quantity_after=new_quantity,

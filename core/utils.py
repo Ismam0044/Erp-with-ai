@@ -67,3 +67,9 @@ def scanned_trigger(response, item):
 
     response["HX-Trigger"] = json.dumps({"erp:scanned": {"itemId": str(item.id), "name": item.name}})
     return response
+
+
+def fmt_qty(value):
+    """Quantity for messages: 39.00 -> "39", 2.50 -> "2.5"."""
+    text = f"{value:,.2f}"
+    return text.rstrip("0").rstrip(".") if "." in text else text

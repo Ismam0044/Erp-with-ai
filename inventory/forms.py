@@ -45,6 +45,8 @@ class ItemForm(StyledFormMixin, forms.ModelForm):
         self.fields["unit"].required = False
         self.fields["group"].queryset = ItemGroup.objects.order_by("name")
         self.fields["unit"].queryset = Unit.objects.order_by("short_name")
+        self.fields["group"].empty_label = "Choose a group…"
+        self.fields["unit"].empty_label = "Choose a unit…"
         self.fields["code"].required = False
         # Scanners type the code then press Enter; that mustn't submit the form.
         self.fields["code"].widget.attrs.update({"data-scan-field": "", "autocomplete": "off"})
@@ -101,6 +103,8 @@ class StockAdjustmentForm(StyledFormMixin, forms.Form):
     def __init__(self, *args, warehouses, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["warehouse"].queryset = warehouses
+        self.fields["warehouse"].empty_label = None  # default to the first warehouse
+        self.fields["item"].empty_label = "Choose an item…"
         self.fields["counted_quantity"].widget.attrs.update(step="0.01", min="0")
         self.style_fields()
 

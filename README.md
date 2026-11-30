@@ -69,8 +69,28 @@ A Django-based ERP for a multi-warehouse supershop: inventory, sales/POS, purcha
    - `GEMINI_API_KEY` — needed for the AI features
 4. Push to `main` — Render builds the Docker image and deploys automatically. The container runs migrations on startup.
 
-## Status
+## Features
 
-Working: Sales/POS, purchases, stock transfers, party ledgers (dues), cash book,
-reports, role-based access, and the AI assistant (chat, smart reorder, receipt
-scanning). Tests: `docker compose exec web python manage.py test core`.
+- **Sales / POS** with barcode scanning (any USB scanner: scan into the search
+  box), walk-in and credit (khata) sales, 80mm and A4 receipts.
+- **Sales returns** (managers): partial or full, refund in cash or against the
+  customer's due; stock goes back automatically.
+- **Purchases, stock transfers, stock adjustments** (count corrections,
+  damage, expiry, loss) and **item management** with opening stock.
+- **Parties & ledger, cash book.**
+- **Reports:** profit & loss (cost at time of sale, by item), daily sales,
+  low stock, dues, cash book, sales invoices. Every report downloads as Excel
+  and prints cleanly (browser "Save as PDF").
+- **AI assistant:** business Q&A, smart reorder, receipt scanning (Gemini).
+- **Roles:** Owner, Manager, Cashier, Stock keeper (see `core/permissions.py`).
+
+Tests: `docker compose exec web python manage.py test core`.
+
+## Hosting notes
+
+- Render's free plan sleeps after 15 minutes idle (the next visit takes
+  30-60 s). The Starter plan keeps it awake.
+- Uploaded receipt photos are stored on the container's disk, which Render
+  wipes on every deploy. Attach a Render Disk mounted at `/app/media`, or move
+  media to cloud storage, to keep them.
+- Keep the Neon database in the same region as the Render service.

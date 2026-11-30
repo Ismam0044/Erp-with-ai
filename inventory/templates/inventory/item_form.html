@@ -20,8 +20,8 @@
         {% endif %}
 
         <div class="space-y-6 p-5">
-            <fieldset class="grid gap-4 sm:grid-cols-2">
-                <legend class="eyebrow mb-3">Details</legend>
+            <div class="eyebrow">Details</div>
+            <div class="grid gap-4 sm:grid-cols-2">
                 <div class="sm:col-span-2">{% include "partials/field.html" with f=form.name %}</div>
                 <div class="sm:col-span-2">
                     {% include "partials/field.html" with f=form.code %}
@@ -31,10 +31,10 @@
                 {% include "partials/field.html" with f=form.new_group %}
                 {% include "partials/field.html" with f=form.unit %}
                 {% include "partials/field.html" with f=form.new_unit %}
-            </fieldset>
+            </div>
 
-            <fieldset class="grid gap-4 border-t border-line pt-6 sm:grid-cols-3">
-                <legend class="eyebrow mb-3 pt-6">Pricing &amp; stock</legend>
+            <div class="eyebrow border-t border-line pt-6">Pricing &amp; stock</div>
+            <div class="grid gap-4 sm:grid-cols-3">
                 {% include "partials/field.html" with f=form.cost_price %}
                 {% include "partials/field.html" with f=form.sale_price %}
                 {% include "partials/field.html" with f=form.reorder_level %}
@@ -47,7 +47,7 @@
                     </select>
                 </div>
                 {% endif %}
-            </fieldset>
+            </div>
 
             {% if stock_rows %}
             <div class="border-t border-line pt-6">

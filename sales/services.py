@@ -6,6 +6,7 @@ from django.utils import timezone
 
 from accounts.models import CashBookEntry
 from core.numbering import create_with_invoice_no
+from core.utils import fmt_qty
 from inventory.models import Item, Stock
 from parties.models import LedgerEntry
 
@@ -144,7 +145,7 @@ def complete_return(*, invoice, quantities, refund_mode, reason, user):
             raise ValueError("Return quantities can't be negative.")
         if qty > entry["returnable"]:
             raise ValueError(
-                f"Only {entry['returnable']:g} of {entry['line'].item.name} can be returned."
+                f"Only {fmt_qty(entry['returnable'])} of {entry['line'].item.name} can be returned."
             )
         if qty > 0:
             picked.append((entry["line"], qty))

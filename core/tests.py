@@ -392,3 +392,211 @@ class PolishTests(BaseERPTest):
         html = self.client.get("/admin/").content.decode()
         self.assertIn("css/admin.css", html)
         self.assertIn("Back to app", html)
+
+
+class FeatureTestBase(BaseERPTest):
+    def sell(self, qty="2", paid="120", party=None, discount="0", user=None):
+        """Sell `qty` Rice (60 each, cost 50) from Store A through the real checkout."""
+        self.login(user or self.manager)
+        session = self.client.session
+        session["pos_warehouse_id"] = self.wh_a.id
+        session["sales_cart"] = {str(self.item.id): {"name": "Rice", "unit": "pc", "quantity": qty, "unit_price": "60"}}
+        session.save()
+        post = {"payment_type": "CASH", "discount": discount, "paid_amount": paid}
+        if party:
+            post["party_id"] = party.id
+        self.client.post(reverse("sales:checkout"), post)
+        return SalesInvoice.objects.order_by("-id").first()
+
+    def stock_a(self):
+        return Stock.objects.get(item=self.item, warehouse=self.wh_a).quantity
+
+
+class SalesReturnTests(FeatureTestBase):
+    def return_items(self, invoice, qty, refund_mode="CASH"):
+        line = invoice.items.get()
+        return self.client.post(reverse("sales:return_create", args=[invoice.pk]),
+                                {f"qty_{line.id}": qty, "refund_mode": refund_mode, "reason": "Damaged"})
+
+    def test_sale_records_cost_at_time_of_sale(self):
+        invoice = self.sell()
+        self.assertEqual(invoice.items.get().unit_cost, Decimal("50"))
+
+    def test_partial_then_full_return_restores_stock_and_refunds_cash(self):
+        from sales.models import SalesReturn
+        invoice = self.sell(qty="2", paid="120")
+        self.assertEqual(self.stock_a(), 98)
+        self.return_items(invoice, "1")
+        self.assertEqual(self.stock_a(), 99)
+        r = SalesReturn.objects.get()
+        self.assertEqual(r.total, Decimal("60"))
+        refund = CashBookEntry.objects.get(reference=r.return_no)
+        self.assertEqual((refund.entry_type, refund.amount), ("OUT", Decimal("60")))
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.status, SalesInvoice.Status.CONFIRMED)
+
+        self.return_items(invoice, "1")
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.status, SalesInvoice.Status.CANCELLED)
+        self.assertEqual(self.stock_a(), 100)
+
+    def test_cannot_return_more_than_sold(self):
+        from sales.models import SalesReturn
+        invoice = self.sell(qty="2", paid="120")
+        self.return_items(invoice, "3")
+        self.assertFalse(SalesReturn.objects.exists())
+        self.assertEqual(self.stock_a(), 98)
+
+    def test_khata_return_reduces_customer_due(self):
+        invoice = self.sell(qty="2", paid="0", party=self.customer)
+        self.assertEqual(self.customer.get_balance(), Decimal("120"))
+        self.return_items(invoice, "1", refund_mode="KHATA")
+        self.assertEqual(self.customer.get_balance(), Decimal("60"))
+        self.assertFalse(CashBookEntry.objects.filter(entry_type="OUT").exists())
+
+    def test_return_refunds_discounted_price(self):
+        from sales.models import SalesReturn
+        invoice = self.sell(qty="2", paid="100", discount="20")  # 120 - 20 = 100
+        self.return_items(invoice, "1")
+        self.assertEqual(SalesReturn.objects.get().total, Decimal("50.00"))
+
+    def test_walk_in_cannot_use_khata(self):
+        from sales.models import SalesReturn
+        invoice = self.sell()
+        self.return_items(invoice, "1", refund_mode="KHATA")
+        self.assertFalse(SalesReturn.objects.exists())
+
+    def test_cashier_cannot_take_returns(self):
+        invoice = self.sell(user=self.cashier)
+        self.assertEqual(self.client.get(reverse("sales:return_create", args=[invoice.pk])).status_code, 403)
+        self.assertNotContains(self.client.get(reverse("sales:receipt", args=[invoice.pk])), "/return/")
+
+    def test_invoice_list_and_receipt_show_returns(self):
+        invoice = self.sell()
+        self.return_items(invoice, "1")
+        self.assertContains(self.client.get(reverse("sales:invoice_list"), {"q": invoice.invoice_no}), invoice.invoice_no)
+        self.assertContains(self.client.get(reverse("sales:receipt", args=[invoice.pk])), "Partly returned")
+
+    def test_dashboard_sales_are_net_of_returns(self):
+        invoice = self.sell(qty="2", paid="120")
+        self.return_items(invoice, "1")
+        self.assertEqual(self.client.get(reverse("dashboard")).context["todays_sales"], Decimal("60"))
+
+
+class ItemAndStockTests(FeatureTestBase):
+    def test_create_item_with_new_group_unit_and_opening_stock(self):
+        from inventory.models import StockAdjustment
+        self.login(self.keeper)
+        resp = self.client.post(reverse("inventory:item_create"), {
+            "name": "Sugar 1kg", "code": "SUG1", "new_group": "Grocery", "new_unit": "pkt",
+            "cost_price": "100", "sale_price": "120", "reorder_level": "5", "is_active": "on",
+            "opening_stock": "25", "opening_warehouse": self.wh_a.id,
+        })
+        self.assertEqual(resp.status_code, 302)
+        sugar = Item.objects.get(code="SUG1")
+        self.assertEqual((sugar.group.name, sugar.unit.short_name), ("Grocery", "pkt"))
+        self.assertEqual(Stock.objects.get(item=sugar, warehouse=self.wh_a).quantity, 25)
+        self.assertEqual(StockAdjustment.objects.get().reason, "OPENING")
+
+    def test_duplicate_code_rejected(self):
+        self.item.code = "RICE5"
+        self.item.save()
+        self.login(self.manager)
+        resp = self.client.post(reverse("inventory:item_create"), {
+            "name": "Other", "code": "rice5", "group": self.item.group_id, "unit": self.item.unit_id,
+            "cost_price": "1", "sale_price": "2", "reorder_level": "0",
+        })
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "already uses this code")
+
+    def test_edit_item_and_list_page(self):
+        self.login(self.manager)
+        self.client.post(reverse("inventory:item_edit", args=[self.item.pk]), {
+            "name": "Rice 5kg", "code": "", "group": self.item.group_id, "unit": self.item.unit_id,
+            "cost_price": "50", "sale_price": "65", "reorder_level": "10", "is_active": "on",
+        })
+        self.item.refresh_from_db()
+        self.assertEqual((self.item.name, self.item.sale_price), ("Rice 5kg", Decimal("65")))
+        self.assertContains(self.client.get(reverse("inventory:item_list")), "Rice 5kg")
+
+    def test_cashier_cannot_manage_items(self):
+        self.login(self.cashier)
+        self.assertEqual(self.client.get(reverse("inventory:item_list")).status_code, 403)
+
+    def test_stock_adjustment_sets_quantity_and_records_loss(self):
+        from inventory.models import StockAdjustment
+        self.login(self.keeper)
+        self.client.post(reverse("inventory:adjustments"), {
+            "warehouse": self.wh_a.id, "item": self.item.id, "counted_quantity": "95", "reason": "DAMAGED", "note": "rats",
+        })
+        self.assertEqual(self.stock_a(), 95)
+        adj = StockAdjustment.objects.get()
+        self.assertEqual((adj.change, adj.value_change), (Decimal("-5"), Decimal("-250")))
+
+    def test_keeper_cannot_adjust_other_warehouse(self):
+        self.login(self.keeper)  # assigned to Store A only
+        self.client.post(reverse("inventory:adjustments"), {
+            "warehouse": self.wh_b.id, "item": self.item.id, "counted_quantity": "1", "reason": "LOST",
+        })
+        self.assertEqual(Stock.objects.get(item=self.item, warehouse=self.wh_b).quantity, 100)
+
+
+class BarcodeScanTests(FeatureTestBase):
+    def setUp(self):
+        self.item.code = "8901234567890"
+        self.item.save()
+
+    def test_scan_adds_item_by_exact_code(self):
+        self.login(self.cashier)
+        resp = self.client.post(reverse("sales:scan_add"), {"code": " 8901234567890 "})
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("erp:scanned", resp["HX-Trigger"])
+        self.assertIn(str(self.item.id), self.client.session["sales_cart"])
+
+    def test_unknown_code_shows_error_and_changes_nothing(self):
+        self.login(self.cashier)
+        resp = self.client.post(reverse("sales:scan_add"), {"code": "000"})
+        self.assertEqual(resp.status_code, 204)
+        self.assertIn("No item with code", resp["HX-Trigger"])
+        self.assertFalse(self.client.session.get("sales_cart"))
+
+    def test_scan_on_purchase_and_transfer(self):
+        self.login(self.keeper)
+        self.assertEqual(self.client.post(reverse("purchase:scan_add"), {"code": "8901234567890"}).status_code, 200)
+        self.assertEqual(self.client.post(reverse("inventory:scan_add"), {"code": "8901234567890"}).status_code, 200)
+
+
+class ProfitAndExportTests(FeatureTestBase):
+    def test_profit_report_figures(self):
+        from inventory.services import adjust_stock
+        invoice = self.sell(qty="3", paid="180")  # revenue 180, cost 150
+        line = invoice.items.get()
+        self.client.post(reverse("sales:return_create", args=[invoice.pk]),
+                         {f"qty_{line.id}": "1", "refund_mode": "CASH"})  # -60 revenue, -50 cost
+        CashBookEntry.objects.create(warehouse=self.wh_a, date=invoice.date, entry_type="OUT", amount=30,
+                                     category="Electricity", created_by=self.manager)
+        adjust_stock(warehouse=self.wh_a, item=self.item, new_quantity=self.stock_a() - 1,
+                     reason="DAMAGED", user=self.manager)  # -50
+        ctx = self.client.get(reverse("reports:profit")).context
+        self.assertEqual(ctx["revenue"], Decimal("120"))
+        self.assertEqual(ctx["cogs"], Decimal("100"))
+        self.assertEqual(ctx["gross_profit"], Decimal("20"))
+        self.assertEqual(ctx["expenses"], Decimal("30"))
+        self.assertEqual(ctx["stock_change"], Decimal("-50"))
+        self.assertEqual(ctx["net_profit"], Decimal("-60"))
+
+    def test_excel_exports(self):
+        self.sell()
+        self.login(self.owner)
+        for name in ["reports:profit", "reports:daily_sales", "reports:low_stock", "reports:dues",
+                     "accounts:cash_book", "sales:invoice_list", "inventory:item_list", "inventory:adjustments"]:
+            resp = self.client.get(reverse(name), {"export": "xlsx"})
+            self.assertEqual(resp.status_code, 200, name)
+            self.assertEqual(resp["Content-Type"], "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", name)
+            self.assertTrue(resp.content.startswith(b"PK"), name)  # xlsx is a zip
+
+    def test_new_pages_render(self):
+        self.login(self.owner)
+        for name in ["reports:profit", "reports:index", "sales:invoice_list", "inventory:item_list",
+                     "inventory:item_create", "inventory:adjustments"]:
+            self.assertEqual(self.client.get(reverse(name)).status_code, 200, name)
