@@ -35,7 +35,7 @@
         {% endfor %}
         <!-- typing indicator -->
         <div id="chat-loading" class="htmx-indicator hidden items-center gap-3 [&.htmx-request]:flex">
-            <div class="grid size-8 shrink-0 place-items-center rounded-full bg-linear-to-br from-brand-500 to-violet-600 text-white">{% icon "sparkles" "size-4" %}</div>
+            <div class="grid size-8 shrink-0 place-items-center rounded-full bg-brand-500/10 text-brand-600 dark:text-brand-400">{% icon "sparkles" "size-4" %}</div>
             <div class="flex gap-1 rounded-2xl rounded-tl-md border border-line bg-surface px-4 py-3 shadow-card">
                 <span class="size-1.5 animate-bounce rounded-full bg-ink-3 [animation-delay:-0.3s]"></span>
                 <span class="size-1.5 animate-bounce rounded-full bg-ink-3 [animation-delay:-0.15s]"></span>
@@ -73,7 +73,7 @@
             pending.id = 'chat-pending';
             pending.className = 'flex justify-end';
             var bubble = document.createElement('div');
-            bubble.className = 'max-w-[85%] rounded-2xl rounded-tr-md bg-linear-to-br from-brand-500 to-violet-600 px-4 py-2.5 text-sm text-white shadow-glow';
+            bubble.className = 'max-w-[85%] rounded-2xl rounded-tr-md bg-brand-600 px-4 py-2.5 text-sm text-white shadow-glow';
             bubble.textContent = input.value;
             pending.appendChild(bubble);
             document.getElementById('chat-loading').before(pending);

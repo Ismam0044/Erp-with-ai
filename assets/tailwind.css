@@ -97,7 +97,7 @@
 
   --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.04);
   --shadow-float: 0 12px 32px -12px rgb(16 24 40 / 0.18), 0 2px 6px rgb(16 24 40 / 0.05);
-  --shadow-glow: 0 8px 24px -8px rgb(99 102 241 / 0.55);
+  --shadow-glow: 0 6px 16px -6px rgb(79 70 229 / 0.35);
 
   --animate-toast-in: toast-in 0.35s cubic-bezier(0.21, 1.02, 0.73, 1) both;
   --animate-fade-up: fade-up 0.4s ease-out both;
@@ -164,8 +164,8 @@
       disabled:pointer-events-none disabled:opacity-50;
   }
   .btn-primary {
-    @apply bg-linear-to-br from-brand-500 to-violet-600 text-white shadow-glow
-      hover:from-brand-600 hover:to-violet-700 active:scale-[0.98];
+    @apply bg-brand-600 text-white shadow-[0_1px_2px_rgb(16_24_40/0.12),inset_0_1px_0_rgb(255_255_255/0.12)]
+      hover:bg-brand-700 active:scale-[0.98];
   }
   .btn-secondary {
     @apply border border-line bg-surface text-ink shadow-card hover:border-line-strong hover:bg-surface-2;
@@ -250,7 +250,7 @@
   .nav-link > svg.lucide { @apply size-[1.1rem] text-slate-500 transition; }
   .nav-link:hover > svg.lucide { @apply text-slate-200; }
   .nav-link.active {
-    @apply bg-linear-to-r from-brand-500/25 to-violet-500/5 text-white ring-1 ring-white/10 ring-inset;
+    @apply bg-white/[0.07] text-white ring-1 ring-white/10 ring-inset;
   }
   .nav-link.active > svg.lucide { @apply text-brand-400; }
   .nav-link.active::before {
@@ -343,6 +343,15 @@
   .skel, .cart-line.flash, .bump { animation: none; }
   .mobile-cart-bar, #item-grid { transition: none; }
 }
+
+/* Keyboard keys in the shortcuts guide and button hints. */
+kbd {
+  @apply inline-grid h-6 min-w-6 place-items-center rounded-md border border-line-strong bg-surface-2 px-1.5 font-sans text-[11px] font-semibold text-ink-2 shadow-[0_1px_0_var(--line-strong)];
+}
+.kbd-hint { @apply ml-1 hidden rounded bg-white/15 px-1.5 py-px text-[10px] font-semibold tracking-wide lg:inline; }
+dialog[open] { animation: fade-up 0.2s ease-out; }
+
+.onboarding-hidden #onboarding { display: none; }
 
 /* htmx loading indicators */
 .htmx-indicator { opacity: 0; transition: opacity 0.2s; }

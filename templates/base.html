@@ -13,6 +13,7 @@
             var saved = localStorage.getItem('theme');
             var dark = saved && saved !== 'auto' ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
             if (dark) document.documentElement.classList.add('dark');
+            if (localStorage.getItem('onboarding-hidden')) document.documentElement.classList.add('onboarding-hidden');
         })();
     </script>
     <link rel="preload" href="{% static 'fonts/inter-latin-var.woff2' %}" as="font" type="font/woff2" crossorigin>
@@ -95,6 +96,10 @@
                 if (jump) {
                     var dest = document.querySelector(jump.dataset.scrollTo);
                     if (dest) dest.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+                if (t.closest('[data-dismiss-onboarding]')) {
+                    localStorage.setItem('onboarding-hidden', '1');
+                    document.documentElement.classList.add('onboarding-hidden');
                 }
                 var printBtn = t.closest('[data-print]');
                 if (printBtn) {
@@ -249,6 +254,66 @@
                 recomputeReturn();
             });
 
+            // ---------------- Keyboard shortcuts ----------------
+            function typing(el) {
+                return el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+            }
+            function focusField(selector) {
+                var el = document.querySelector(selector);
+                if (!el) return false;
+                el.focus();
+                if (el.select && el.type !== 'number') el.select();
+                if (el.type === 'number') el.select();
+                el.scrollIntoView({ block: 'nearest' });
+                return true;
+            }
+            var FKEYS = {
+                F2: 'input[data-scan-url]',
+                F4: '#id-party, #id-supplier, #to-warehouse-select',
+                F6: '#discount-input',
+                F7: '#id-paid-amount'
+            };
+            var pendingG = 0;
+            document.addEventListener('click', function (e) {
+                var opener = e.target.closest && e.target.closest('[data-open-dialog]');
+                if (opener) document.getElementById(opener.dataset.openDialog).showModal();
+                var closer = e.target.closest && e.target.closest('[data-close-dialog]');
+                if (closer) closer.closest('dialog').close();
+                if (e.target.tagName === 'DIALOG') e.target.close();  // click on the backdrop
+            });
+            document.addEventListener('keydown', function (e) {
+                if (e.ctrlKey || e.metaKey || e.altKey) return;
+                if (FKEYS[e.key]) {
+                    if (focusField(FKEYS[e.key])) e.preventDefault();
+                    return;
+                }
+                if (e.key === 'F9') {
+                    var form = document.querySelector('#checkout-form, #transfer-form');
+                    if (form) { e.preventDefault(); form.requestSubmit(); }
+                    return;
+                }
+                if (e.key === 'Escape' && e.target.matches && e.target.matches('input[data-scan-url]') && e.target.value) {
+                    e.target.value = '';
+                    htmx.trigger(e.target, 'search');
+                    return;
+                }
+                if (typing(e.target) || document.querySelector('dialog[open]')) return;
+                if (e.key === '?') {
+                    e.preventDefault();
+                    var dlg = document.getElementById('shortcuts-dialog');
+                    if (dlg) dlg.showModal();
+                } else if (e.key === '/') {
+                    if (focusField('input[data-scan-url], main input[type=search], main input[name=q]')) e.preventDefault();
+                } else if (e.key === 'g' || e.key === 'G') {
+                    pendingG = Date.now();
+                } else if (pendingG && Date.now() - pendingG < 1200) {
+                    pendingG = 0;
+                    var urls = document.getElementById('nav-shortcuts');
+                    var url = urls && urls.dataset[e.key.toLowerCase()];
+                    if (url) { e.preventDefault(); window.location.href = url; }
+                }
+            });
+
             function onPage() { initToasts(); recomputeCart(); updateCartBar(); recomputeReturn(); }
             document.addEventListener('DOMContentLoaded', onPage);
             document.addEventListener('htmx:afterSettle', onPage);
@@ -272,12 +337,12 @@
     <aside id="sidebar"
            class="fixed inset-y-0 left-0 z-50 flex w-68 -translate-x-full flex-col overflow-hidden bg-[#0b0e1f] text-slate-300 transition-transform duration-300 ease-out lg:translate-x-0 print:hidden">
         <!-- ambient glow -->
-        <div class="pointer-events-none absolute -top-24 -left-20 size-72 rounded-full bg-brand-600/25 blur-3xl"></div>
-        <div class="pointer-events-none absolute bottom-0 -right-24 size-64 rounded-full bg-violet-600/10 blur-3xl"></div>
+        <div class="pointer-events-none absolute -top-24 -left-20 size-72 rounded-full bg-brand-600/10 blur-3xl"></div>
+        <div class="pointer-events-none absolute bottom-0 -right-24 size-64 rounded-full bg-violet-600/5 blur-3xl"></div>
         <div class="bg-grid pointer-events-none absolute inset-0 [mask-image:linear-gradient(to_bottom,black,transparent_40%)]"></div>
 
         <div class="relative flex h-16 shrink-0 items-center gap-3 px-6">
-            <div class="grid size-9 place-items-center rounded-xl bg-linear-to-br from-brand-400 via-brand-500 to-violet-600 text-white shadow-glow ring-1 ring-white/20">
+            <div class="grid size-9 place-items-center rounded-xl bg-brand-600 text-white ring-1 ring-white/15">
                 {% icon "store" "size-[1.15rem]" %}
             </div>
             <div class="leading-tight">
@@ -409,6 +474,9 @@
                     <span class="hidden items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-2 shadow-card md:inline-flex">
                         {% icon "calendar" "size-3.5 text-ink-3" %}{% now "D, j M Y" %}
                     </span>
+                    <button type="button" data-open-dialog="shortcuts-dialog" class="btn-icon hidden lg:grid" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">
+                        {% icon "keyboard" %}
+                    </button>
                     <button type="button" id="theme-toggle" data-theme-toggle class="btn-icon" aria-label="Toggle dark mode" title="Toggle dark mode">
                         {% icon "moon" "dark:hidden" %}
                         {% icon "sun" "hidden dark:block" %}
@@ -430,6 +498,14 @@
     {% endwith %}
     {% else %}
         {% block auth_content %}{% endblock %}
+    {% endif %}
+
+    {% if user.is_authenticated %}
+    {% include "partials/shortcuts_dialog.html" %}
+    <div id="nav-shortcuts" hidden
+         data-d="{% url 'dashboard' %}"
+         {% if can.sales %}data-s="{% url 'sales:pos' %}" data-i="{% url 'sales:invoice_list' %}"{% endif %}
+         {% if can.reports %}data-r="{% url 'reports:index' %}"{% endif %}></div>
     {% endif %}
 
     <!-- Toast templates for messages raised from JavaScript / htmx. -->

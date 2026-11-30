@@ -1,0 +1,32 @@
+{# Keyboard shortcuts guide. Opened with "?" or the keyboard button in the top bar. #}
+<dialog id="shortcuts-dialog" class="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-2xl border border-line bg-surface p-0 text-ink shadow-float backdrop:bg-slate-950/50 backdrop:backdrop-blur-sm" aria-labelledby="shortcuts-title">
+    <div class="card-header">
+        <h2 id="shortcuts-title" class="card-title">{% icon "keyboard" "size-4 text-brand-500" %} Keyboard shortcuts</h2>
+        <button type="button" class="btn-icon-sm" data-close-dialog aria-label="Close">{% icon "x" "size-4" %}</button>
+    </div>
+    <div class="grid gap-6 p-5 text-[13px] sm:grid-cols-2">
+        <div>
+            <div class="eyebrow mb-2">Selling (POS, purchase, transfer)</div>
+            <dl class="space-y-2">
+                <div class="flex items-center justify-between gap-3"><dt class="text-ink-2">Search / scan</dt><dd><kbd>F2</kbd></dd></div>
+                <div class="flex items-center justify-between gap-3"><dt class="text-ink-2">Choose customer</dt><dd><kbd>F4</kbd></dd></div>
+                <div class="flex items-center justify-between gap-3"><dt class="text-ink-2">Discount</dt><dd><kbd>F6</kbd></dd></div>
+                <div class="flex items-center justify-between gap-3"><dt class="text-ink-2">Paid amount</dt><dd><kbd>F7</kbd></dd></div>
+                <div class="flex items-center justify-between gap-3"><dt class="text-ink-2">Complete</dt><dd><kbd>F9</kbd></dd></div>
+                <div class="flex items-center justify-between gap-3"><dt class="text-ink-2">Clear search</dt><dd><kbd>Esc</kbd></dd></div>
+            </dl>
+        </div>
+        <div>
+            <div class="eyebrow mb-2">Anywhere</div>
+            <dl class="space-y-2">
+                <div class="flex items-center justify-between gap-3"><dt class="text-ink-2">Search this page</dt><dd><kbd>/</kbd></dd></div>
+                <div class="flex items-center justify-between gap-3"><dt class="text-ink-2">Dashboard</dt><dd><kbd>G</kbd> <kbd>D</kbd></dd></div>
+                <div class="flex items-center justify-between gap-3"><dt class="text-ink-2">New sale</dt><dd><kbd>G</kbd> <kbd>S</kbd></dd></div>
+                <div class="flex items-center justify-between gap-3"><dt class="text-ink-2">Sales invoices</dt><dd><kbd>G</kbd> <kbd>I</kbd></dd></div>
+                <div class="flex items-center justify-between gap-3"><dt class="text-ink-2">Reports</dt><dd><kbd>G</kbd> <kbd>R</kbd></dd></div>
+                <div class="flex items-center justify-between gap-3"><dt class="text-ink-2">This help</dt><dd><kbd>?</kbd></dd></div>
+            </dl>
+        </div>
+    </div>
+    <p class="border-t border-line px-5 py-3 text-xs text-ink-3">A USB barcode scanner works anywhere you can search items: scan and the item goes straight into the cart.</p>
+</dialog>

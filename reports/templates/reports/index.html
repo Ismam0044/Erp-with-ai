@@ -9,37 +9,37 @@
 <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
     {% url 'reports:daily_sales' as u1 %}{% url 'reports:low_stock' as u2 %}{% url 'reports:dues' as u3 %}{% url 'accounts:cash_book' as u4 %}
     <a href="{% url 'reports:profit' %}" class="card-link group flex flex-col">
-        <div class="stat-icon bg-linear-to-br from-emerald-500 to-teal-600 text-white shadow-[0_8px_24px_-8px_rgb(16_185_129/0.6)]">{% icon "coins" %}</div>
+        <div class="stat-icon bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">{% icon "coins" %}</div>
         <h3 class="mt-5 font-display text-base font-bold">Profit &amp; loss</h3>
         <p class="mt-1 text-[13px] text-ink-3">Revenue, cost of goods, expenses and net profit, with profit by item.</p>
         <div class="mt-auto flex items-center gap-1 pt-5 text-[13px] font-semibold text-brand-600 dark:text-brand-400">Open report {% icon "arrow-right" "size-4 transition group-hover:translate-x-0.5" %}</div>
     </a>
     <a href="{{ u1 }}" class="card-link group flex flex-col">
-        <div class="stat-icon bg-linear-to-br from-brand-500 to-violet-600 text-white shadow-glow">{% icon "chart-column" %}</div>
+        <div class="stat-icon bg-brand-500/10 text-brand-600 dark:text-brand-400">{% icon "chart-column" %}</div>
         <h3 class="mt-5 font-display text-base font-bold">Daily sales</h3>
         <p class="mt-1 text-[13px] text-ink-3">Every invoice and return for a day, by warehouse, with totals collected and due.</p>
         <div class="mt-auto flex items-center gap-1 pt-5 text-[13px] font-semibold text-brand-600 dark:text-brand-400">Open report {% icon "arrow-right" "size-4 transition group-hover:translate-x-0.5" %}</div>
     </a>
     <a href="{{ u2 }}" class="card-link group flex flex-col">
-        <div class="stat-icon bg-linear-to-br from-amber-400 to-orange-500 text-white shadow-[0_8px_24px_-8px_rgb(245_158_11/0.6)]">{% icon "triangle-alert" %}</div>
+        <div class="stat-icon bg-amber-500/10 text-amber-600 dark:text-amber-400">{% icon "triangle-alert" %}</div>
         <h3 class="mt-5 font-display text-base font-bold">Low stock</h3>
         <p class="mt-1 text-[13px] text-ink-3">Items sitting at or below their reorder level, across warehouses.</p>
         <div class="mt-auto flex items-center gap-1 pt-5 text-[13px] font-semibold text-brand-600 dark:text-brand-400">Open report {% icon "arrow-right" "size-4 transition group-hover:translate-x-0.5" %}</div>
     </a>
     <a href="{{ u3 }}" class="card-link group flex flex-col">
-        <div class="stat-icon bg-linear-to-br from-rose-500 to-pink-600 text-white shadow-[0_8px_24px_-8px_rgb(244_63_94/0.6)]">{% icon "hand-coins" %}</div>
+        <div class="stat-icon bg-rose-500/10 text-rose-600 dark:text-rose-400">{% icon "hand-coins" %}</div>
         <h3 class="mt-5 font-display text-base font-bold">Dues</h3>
         <p class="mt-1 text-[13px] text-ink-3">Who owes the shop, and who the shop owes — receivables vs payables.</p>
         <div class="mt-auto flex items-center gap-1 pt-5 text-[13px] font-semibold text-brand-600 dark:text-brand-400">Open report {% icon "arrow-right" "size-4 transition group-hover:translate-x-0.5" %}</div>
     </a>
     <a href="{{ u4 }}" class="card-link group flex flex-col">
-        <div class="stat-icon bg-linear-to-br from-sky-500 to-cyan-600 text-white shadow-[0_8px_24px_-8px_rgb(14_165_233/0.6)]">{% icon "notebook-text" %}</div>
+        <div class="stat-icon bg-sky-500/10 text-sky-600 dark:text-sky-400">{% icon "notebook-text" %}</div>
         <h3 class="mt-5 font-display text-base font-bold">Cash book</h3>
         <p class="mt-1 text-[13px] text-ink-3">Cash in and out by warehouse and date, plus manual expenses.</p>
         <div class="mt-auto flex items-center gap-1 pt-5 text-[13px] font-semibold text-brand-600 dark:text-brand-400">Open report {% icon "arrow-right" "size-4 transition group-hover:translate-x-0.5" %}</div>
     </a>
     <a href="{% url 'sales:invoice_list' %}" class="card-link group flex flex-col">
-        <div class="stat-icon bg-linear-to-br from-slate-500 to-slate-700 text-white">{% icon "receipt-text" %}</div>
+        <div class="stat-icon bg-slate-500/10 text-slate-600 dark:text-slate-400">{% icon "receipt-text" %}</div>
         <h3 class="mt-5 font-display text-base font-bold">Sales invoices</h3>
         <p class="mt-1 text-[13px] text-ink-3">Search past sales by number, customer or date. Reprint or take returns.</p>
         <div class="mt-auto flex items-center gap-1 pt-5 text-[13px] font-semibold text-brand-600 dark:text-brand-400">Open list {% icon "arrow-right" "size-4 transition group-hover:translate-x-0.5" %}</div>

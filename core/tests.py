@@ -600,3 +600,22 @@ class ProfitAndExportTests(FeatureTestBase):
         for name in ["reports:profit", "reports:index", "sales:invoice_list", "inventory:item_list",
                      "inventory:item_create", "inventory:adjustments"]:
             self.assertEqual(self.client.get(reverse(name)).status_code, 200, name)
+
+
+class UxPolishTests(BaseERPTest):
+    def test_getting_started_shows_until_setup_done(self):
+        self.login(self.manager)
+        self.assertContains(self.client.get(reverse("dashboard")), "Getting started")  # no sale yet
+        self.assertEqual(self.client.get(reverse("dashboard")).context["setup"]["done_count"], 2)
+
+    def test_cashier_sees_checklist_because_they_manage_parties(self):
+        self.login(self.cashier)
+        self.assertContains(self.client.get(reverse("dashboard")), "Getting started")  # parties area
+
+    def test_shortcuts_dialog_and_hints(self):
+        self.login(self.cashier)
+        html = self.client.get(reverse("sales:pos")).content.decode()
+        self.assertIn('id="shortcuts-dialog"', html)
+        self.assertIn('class="kbd-hint">F9', html)
+        self.assertIn('data-s="/sales/"', html)
+        self.assertNotIn('data-r=', html)  # cashier can't open reports

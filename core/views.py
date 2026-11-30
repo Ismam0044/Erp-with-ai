@@ -4,12 +4,14 @@ from decimal import Decimal
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, F, Sum
 from django.shortcuts import render
+from django.urls import reverse
 from django.utils import timezone
 
-from inventory.models import Stock
+from inventory.models import Item, Stock
 from parties.models import Party
 from sales.models import SalesInvoice, SalesReturn
 
+from .permissions import user_can
 from .utils import accessible_warehouses
 
 CHART_DAYS = 14
@@ -60,6 +62,23 @@ def _sales_series(invoices, returns, today):
     }
 
 
+def _setup_steps(user, invoices):
+    """First-run checklist for whoever sets the shop up; None once it's all done."""
+    if not (user_can(user, "inventory") or user_can(user, "parties")):
+        return None
+    steps = [
+        {"title": "Add your items", "text": "Names, prices and barcodes, with opening stock.",
+         "done": Item.objects.exists(), "url": reverse("inventory:item_create") if user_can(user, "inventory") else None},
+        {"title": "Add customers & suppliers", "text": "So you can sell on credit and track dues.",
+         "done": Party.objects.exists(), "url": reverse("parties:list") if user_can(user, "parties") else None},
+        {"title": "Make your first sale", "text": "Search or scan items in the POS, then press F9.",
+         "done": invoices.exists(), "url": reverse("sales:pos") if user_can(user, "sales") else None},
+    ]
+    if all(s["done"] for s in steps):
+        return None
+    return {"steps": steps, "done_count": sum(s["done"] for s in steps)}
+
+
 @login_required
 def dashboard(request):
     today = timezone.localdate()
@@ -86,6 +105,7 @@ def dashboard(request):
     balances = [p.balance for p in Party.objects.filter(is_active=True).with_balance() if p.balance > 0]
 
     context = {
+        "setup": _setup_steps(request.user, invoices),
         "todays_sales": todays_sales,
         "todays_invoice_count": today_stats["count"],
         "sales_change": sales_change,

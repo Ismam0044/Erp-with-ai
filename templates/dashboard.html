@@ -10,7 +10,7 @@
         <p class="eyebrow">{% now "l, j F" %}</p>
         <h2 class="mt-1 font-display text-2xl font-extrabold tracking-tight sm:text-[28px]">
             {% if hour|add:0 < 12 %}Good morning{% elif hour|add:0 < 17 %}Good afternoon{% else %}Good evening{% endif %},
-            <span class="bg-linear-to-r from-brand-500 to-violet-500 bg-clip-text text-transparent">{{ user.first_name|default:user.username }}</span>
+            <span class="text-brand-600 dark:text-brand-400">{{ user.first_name|default:user.username }}</span>
         </h2>
         <p class="mt-1 text-sm text-ink-3">Here's how the business is doing today.</p>
     </div>
@@ -20,12 +20,39 @@
     </div>
 </div>
 
+{% if setup %}
+<!-- First-run checklist (hidden once dismissed, see the theme script in base.html) -->
+<section id="onboarding" class="card mb-6 overflow-hidden">
+    <div class="card-header">
+        <div>
+            <h3 class="card-title">{% icon "rocket" "size-4 text-brand-500" %} Getting started</h3>
+            <p class="mt-0.5 text-xs text-ink-3">{{ setup.done_count }} of {{ setup.steps|length }} done. Press <kbd>?</kbd> any time to see keyboard shortcuts.</p>
+        </div>
+        <button type="button" class="btn-ghost btn-sm" data-dismiss-onboarding>Hide</button>
+    </div>
+    <ol class="grid divide-y divide-line sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        {% for step in setup.steps %}
+        <li class="flex gap-3 p-5">
+            <span class="grid size-7 shrink-0 place-items-center rounded-full text-xs font-bold {% if step.done %}bg-emerald-500/10 text-emerald-600 dark:text-emerald-400{% else %}bg-surface-3 text-ink-2{% endif %}">
+                {% if step.done %}{% icon "check" "size-4" %}{% else %}{{ forloop.counter }}{% endif %}
+            </span>
+            <div class="min-w-0">
+                <div class="text-[13px] font-semibold {% if step.done %}text-ink-3 line-through{% endif %}">{{ step.title }}</div>
+                <div class="mt-0.5 text-xs text-ink-3">{{ step.text }}</div>
+                {% if not step.done and step.url %}<a href="{{ step.url }}" class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:underline dark:text-brand-400">Start {% icon "arrow-right" "size-3.5" %}</a>{% endif %}
+            </div>
+        </li>
+        {% endfor %}
+    </ol>
+</section>
+{% endif %}
+
 <!-- KPI tiles -->
 <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
     <!-- Hero tile -->
-    <div class="relative overflow-hidden rounded-2xl bg-linear-to-br from-brand-500 via-brand-600 to-violet-700 p-5 text-white shadow-glow">
+    <div class="relative overflow-hidden rounded-2xl bg-brand-600 p-5 text-white shadow-glow">
         <div class="pointer-events-none absolute -top-10 -right-10 size-40 rounded-full bg-white/10 blur-2xl"></div>
-        <div class="pointer-events-none absolute -bottom-16 -left-6 size-40 rounded-full bg-fuchsia-400/20 blur-2xl"></div>
+        <div class="pointer-events-none absolute -bottom-16 -left-6 size-40 rounded-full bg-white/5 blur-2xl"></div>
         <div class="relative flex items-start justify-between">
             <div>
                 <div class="text-[12px] font-semibold text-white/70">Today's sales</div>
