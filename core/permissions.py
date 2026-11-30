@@ -48,21 +48,6 @@ def area_required(area):
     return decorator
 
 
-def role_required(*roles):
-    """Restrict a view to users whose .role is in `roles`. Owner always passes."""
-
-    def decorator(view_func):
-        @wraps(view_func)
-        @login_required
-        def _wrapped(request, *args, **kwargs):
-            user = request.user
-            if user.role == user.Role.OWNER or user.role in roles:
-                return view_func(request, *args, **kwargs)
-            raise PermissionDenied
-        return _wrapped
-    return decorator
-
-
 def check_warehouse_access(user, warehouse):
     """Raise PermissionDenied if `user` may not act on `warehouse`."""
     if warehouse is None or not user.has_warehouse_access(warehouse):

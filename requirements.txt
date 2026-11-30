@@ -9,7 +9,6 @@ distro==1.9.0
 dj-database-url==3.1.2
 Django==6.1.1
 django-axes==8.3.1
-django-htmx==1.29.0
 django-simple-history==3.13.0
 google-auth==2.57.1
 google-genai==2.22.0
@@ -25,7 +24,6 @@ pyasn1_modules==0.4.2
 pycparser==3.0
 pydantic==2.13.5
 pydantic_core==2.46.5
-pyflakes==3.4.0
 python-decouple==3.8
 requests==2.34.2
 sentry-sdk==2.68.1

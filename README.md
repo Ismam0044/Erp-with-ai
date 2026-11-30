@@ -52,7 +52,9 @@ A Django-based ERP for a multi-warehouse supershop: inventory, sales/POS, purcha
   compose service in development and by the `Dockerfile` for production.
 - Surface and text colours (`bg-surface`, `text-ink`, `text-ink-3`, `border-line`, …)
   are CSS variables that switch with the theme, so most markup needs no `dark:` variants.
-- Icons: `<i data-lucide="icon-name"></i>`. Names are listed at https://lucide.dev/icons.
+- Icons: `{% icon "name" "extra classes" %}`, rendered server-side from the
+  Lucide SVGs in `core/icons.py`. To add one, copy its inner SVG from
+  https://lucide.dev/icons into that dict.
 
 ## Production deployment (Render + Neon)
 
@@ -64,10 +66,11 @@ A Django-based ERP for a multi-warehouse supershop: inventory, sales/POS, purcha
    - `ALLOWED_HOSTS` — your Render domain, e.g. `erp-system.onrender.com`
    - `DATABASE_URL` — the Neon connection string (`postgresql://...?sslmode=require`)
    - `CSRF_TRUSTED_ORIGINS` — `https://erp-system.onrender.com`
+   - `GEMINI_API_KEY` — needed for the AI features
 4. Push to `main` — Render builds the Docker image and deploys automatically. The container runs migrations on startup.
 
 ## Status
 
-Phase 0 (this scaffold): project structure, data model, admin data-entry, Docker, and security foundations are in place.
-
-Next: Phase 1 — Sales/POS screen, Purchase entry screen, Party ledger view, stock auto-updates on sale/purchase.
+Working: Sales/POS, purchases, stock transfers, party ledgers (dues), cash book,
+reports, role-based access, and the AI assistant (chat, smart reorder, receipt
+scanning). Tests: `docker compose exec web python manage.py test core`.

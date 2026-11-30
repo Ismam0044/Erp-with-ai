@@ -126,7 +126,7 @@
   h1, h2, h3, h4, h5, h6, [class~="font-display"] { word-spacing: 0.08em; }
   ::selection { @apply bg-brand-500/20; }
 
-  /* Lucide swaps <i data-lucide> for an <svg class="lucide">. */
+  /* Server-rendered icons ({% icon %} tag). */
   svg.lucide { @apply size-[1.125rem] shrink-0; stroke-width: 1.9; }
 
   /* Hide the number spinners - qty steppers are explicit buttons. */
@@ -158,7 +158,7 @@
   .eyebrow { @apply text-[11px] font-semibold tracking-[0.08em] text-ink-3 uppercase; }
 
   /* --- Buttons --- */
-  .btn, .btn-primary, .btn-secondary, .btn-ghost, .btn-danger, .btn-icon, .btn-icon-sm {
+  .btn, .btn-primary, .btn-secondary, .btn-ghost, .btn-icon, .btn-icon-sm {
     @apply inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold whitespace-nowrap transition duration-150 select-none
       focus-visible:ring-4 focus-visible:ring-brand-500/25 focus-visible:outline-none
       disabled:pointer-events-none disabled:opacity-50;
@@ -171,7 +171,6 @@
     @apply border border-line bg-surface text-ink shadow-card hover:border-line-strong hover:bg-surface-2;
   }
   .btn-ghost { @apply text-ink-2 hover:bg-surface-3 hover:text-ink; }
-  .btn-danger { @apply bg-rose-600 text-white hover:bg-rose-700; }
   .btn-sm { @apply h-8 gap-1.5 rounded-lg px-3 text-xs; }
   .btn-lg { @apply h-12 rounded-2xl px-6 text-[15px]; }
   .btn-icon { @apply size-10 p-0 text-ink-2 hover:bg-surface-3 hover:text-ink; }
@@ -198,12 +197,11 @@
       dark:file:bg-brand-500/15 dark:file:text-brand-400;
   }
   .input-group { @apply relative; }
-  .input-group > svg.lucide,
-  .input-group > [data-lucide] { @apply pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-ink-3; }
+  .input-group > svg.lucide { @apply pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-ink-3; }
   .input-group > .input { @apply pl-10; }
 
   /* --- Badges --- */
-  .badge, .badge-brand, .badge-green, .badge-red, .badge-amber, .badge-slate {
+  .badge-brand, .badge-green, .badge-red, .badge-amber, .badge-slate {
     @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap ring-1 ring-inset;
   }
   [class*="badge"] > svg.lucide { @apply size-3; }
