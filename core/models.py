@@ -65,11 +65,33 @@ class StoreProfile(models.Model):
     def __str__(self):
         return self.name
 
+    CACHE_KEY = "store_profile"
+    CACHE_SECONDS = 300
+
     def save(self, *args, **kwargs):
+        from django.core.cache import cache
+
         self.pk = 1
         super().save(*args, **kwargs)
+        cache.delete(self.CACHE_KEY)
+
+    def delete(self, *args, **kwargs):
+        from django.core.cache import cache
+
+        cache.delete(self.CACHE_KEY)
+        return super().delete(*args, **kwargs)
 
     @classmethod
     def load(cls):
-        obj, _ = cls.objects.get_or_create(pk=1)
+        """The store's details, cached: every page shows them and they rarely change.
+
+        Saves clear the cache in this process; other server processes pick up
+        a change within CACHE_SECONDS.
+        """
+        from django.core.cache import cache
+
+        obj = cache.get(cls.CACHE_KEY)
+        if obj is None:
+            obj, _ = cls.objects.get_or_create(pk=1)
+            cache.set(cls.CACHE_KEY, obj, cls.CACHE_SECONDS)
         return obj

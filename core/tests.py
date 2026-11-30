@@ -43,6 +43,14 @@ class BaseERPTest(TestCase):
         cls.customer = Party.objects.create(name="Karim", type=Party.Type.CUSTOMER)
         cls.supplier = Party.objects.create(name="Acme Supply", type=Party.Type.SUPPLIER)
 
+    def _pre_setup(self):
+        # Cached values (e.g. the store profile) must not leak between tests,
+        # since each test's database changes are rolled back.
+        from django.core.cache import cache
+
+        super()._pre_setup()
+        cache.clear()
+
     def login(self, user):
         self.client.force_login(user)
 
@@ -712,3 +720,18 @@ class ItemImportTests(FeatureTestBase):
         from django.core.files.uploadedfile import SimpleUploadedFile
         resp = self.upload(SimpleUploadedFile("items.xlsx", b"not a workbook"))
         self.assertContains(resp, "isn&#x27;t an Excel")
+
+
+class StoreProfileCacheTests(BaseERPTest):
+    def test_login_page_needs_no_query_once_cached(self):
+        self.client.get(reverse("login"))
+        with self.assertNumQueries(0):
+            self.client.get(reverse("login"))
+
+    def test_saving_refreshes_cached_name(self):
+        from core.models import StoreProfile
+        StoreProfile.load()
+        profile = StoreProfile.load()
+        profile.name = "New Name"
+        profile.save()
+        self.assertEqual(StoreProfile.load().name, "New Name")
