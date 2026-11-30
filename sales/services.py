@@ -22,9 +22,29 @@ def generate_invoice_no(warehouse):
 def complete_sale(*, warehouse, party, payment_type, paid_amount, discount, cart, user):
     if len(cart) == 0:
         raise ValueError("Cart is empty.")
+    if payment_type not in SalesInvoice.PaymentType.values:
+        raise ValueError("Invalid payment type.")
 
     subtotal = cart.subtotal
+    if discount < 0 or discount > subtotal:
+        raise ValueError("Discount must be between 0 and the subtotal.")
+    if paid_amount < 0:
+        raise ValueError("Paid amount can't be negative.")
     total = subtotal - discount
+
+    # Any difference between total and paid is recorded on the customer's
+    # ledger. A walk-in sale has no ledger, so it must be settled exactly -
+    # otherwise the unpaid (or overpaid) amount would vanish from the books.
+    if party is None and paid_amount != total:
+        if paid_amount < total:
+            raise ValueError(
+                f"Walk-in sale isn't fully paid (total ৳{total}, paid ৳{paid_amount}). "
+                "Select a customer to sell on credit."
+            )
+        raise ValueError(
+            f"Paid ৳{paid_amount} is more than the total ৳{total}. "
+            "Enter the amount kept, not the cash handed over."
+        )
 
     invoice = SalesInvoice.objects.create(
         invoice_no=generate_invoice_no(warehouse),

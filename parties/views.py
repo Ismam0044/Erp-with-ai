@@ -1,25 +1,20 @@
 from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
+from django.db import transaction
+from core.permissions import area_required
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from accounts.models import Voucher
-from core.models import Warehouse
-from core.utils import resolve_warehouse
+from core.utils import accessible_warehouses, resolve_warehouse
 
 from .models import LedgerEntry, Party
 
 
-def _accessible_warehouses(user):
-    if user.role == user.Role.OWNER or not user.assigned_warehouses.exists():
-        return Warehouse.objects.filter(is_active=True)
-    return user.assigned_warehouses.filter(is_active=True)
 
-
-@login_required
+@area_required("parties")
 def party_list(request):
     q = request.GET.get("q", "").strip()
     parties = Party.objects.filter(is_active=True).with_balance()
@@ -29,7 +24,7 @@ def party_list(request):
     return render(request, "parties/list.html", {"rows": rows, "q": q})
 
 
-@login_required
+@area_required("parties")
 def party_detail(request, pk):
     party = get_object_or_404(Party, pk=pk)
     entries = party.ledger_entries.order_by("date", "id")
@@ -45,26 +40,31 @@ def party_detail(request, pk):
         "party": party,
         "balance": party.get_balance(),
         "history": history,
-        "warehouses": _accessible_warehouses(request.user),
+        "warehouses": accessible_warehouses(request.user),
     }
     return render(request, "parties/detail.html", context)
 
 
-@login_required
+@area_required("parties")
 @require_POST
 def record_transaction(request, pk):
     party = get_object_or_404(Party, pk=pk)
-    warehouses = _accessible_warehouses(request.user)
+    warehouses = accessible_warehouses(request.user)
     warehouse = resolve_warehouse(warehouses, request.POST.get("warehouse_id")) or warehouses.first()
 
     try:
         amount = Decimal(request.POST.get("amount") or "0")
     except InvalidOperation:
         amount = Decimal("0")
+    if not amount.is_finite():
+        amount = Decimal("0")
 
     voucher_type = request.POST.get("voucher_type")  # RECEIPT (collect) or PAYMENT (pay out)
     mode = request.POST.get("mode", Voucher.Mode.CASH)
 
+    if voucher_type not in Voucher.VoucherType.values or mode not in Voucher.Mode.values:
+        messages.error(request, "Invalid transaction type or payment mode.")
+        return redirect("parties:detail", pk=pk)
     if amount <= 0:
         messages.error(request, "Enter an amount greater than zero.")
         return redirect("parties:detail", pk=pk)
@@ -73,25 +73,28 @@ def record_transaction(request, pk):
         return redirect("parties:detail", pk=pk)
 
     today = timezone.localdate()
-    Voucher.objects.create(
-        voucher_type=voucher_type,
-        warehouse=warehouse,
-        party=party,
-        date=today,
-        amount=amount,
-        mode=mode,
-        description=f"{voucher_type.title()} against {party.name}",
-        created_by=request.user,
-    )
-    LedgerEntry.objects.create(
-        party=party,
-        date=today,
-        entry_type=LedgerEntry.EntryType.CREDIT if voucher_type == Voucher.VoucherType.RECEIPT else LedgerEntry.EntryType.DEBIT,
-        amount=amount,
-        reference=f"{voucher_type}-{timezone.now():%Y%m%d%H%M%S}",
-        description=f"{voucher_type.title()} ({mode})",
-        created_by=request.user,
-    )
+    # Voucher, its cash book entry (posted by a signal for cash vouchers) and
+    # the ledger entry must all be saved, or none of them.
+    with transaction.atomic():
+        voucher = Voucher.objects.create(
+            voucher_type=voucher_type,
+            warehouse=warehouse,
+            party=party,
+            date=today,
+            amount=amount,
+            mode=mode,
+            description=f"{voucher_type.title()} against {party.name}",
+            created_by=request.user,
+        )
+        LedgerEntry.objects.create(
+            party=party,
+            date=today,
+            entry_type=LedgerEntry.EntryType.CREDIT if voucher_type == Voucher.VoucherType.RECEIPT else LedgerEntry.EntryType.DEBIT,
+            amount=amount,
+            reference=f"Voucher-{voucher.pk}",
+            description=f"{voucher_type.title()} ({mode})",
+            created_by=request.user,
+        )
 
     messages.success(request, "Transaction recorded.")
     return redirect("parties:detail", pk=pk)

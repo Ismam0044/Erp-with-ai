@@ -1,12 +1,12 @@
 from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from core.models import Warehouse
-from core.utils import resolve_warehouse
+from core.permissions import area_required
+from core.utils import accessible_warehouses, resolve_warehouse
 from inventory.models import Item
 from parties.models import Party
 from purchase.services import complete_purchase
@@ -25,14 +25,14 @@ from .services import (
 # Chat
 # --------------------------------------------------------------------------
 
-@login_required
+@area_required("assistant_chat")
 def chat_view(request):
     history = list(ChatQuery.objects.filter(user=request.user)[:20])
     history.reverse()
     return render(request, "assistant/chat.html", {"history": history})
 
 
-@login_required
+@area_required("assistant_chat")
 @require_POST
 def chat_ask(request):
     question = request.POST.get("question", "").strip()
@@ -44,9 +44,9 @@ def chat_ask(request):
 # Reorder suggestions
 # --------------------------------------------------------------------------
 
-@login_required
+@area_required("assistant_reorder")
 def reorder_view(request):
-    warehouses = Warehouse.objects.filter(is_active=True)
+    warehouses = accessible_warehouses(request.user)
     warehouse = resolve_warehouse(warehouses, request.GET.get("warehouse_id"))
     suggestions = compute_reorder_suggestions(warehouse=warehouse)
     return render(request, "assistant/reorder.html", {
@@ -56,10 +56,10 @@ def reorder_view(request):
     })
 
 
-@login_required
+@area_required("assistant_reorder")
 @require_POST
 def reorder_summary(request):
-    warehouses = Warehouse.objects.filter(is_active=True)
+    warehouses = accessible_warehouses(request.user)
     warehouse = resolve_warehouse(warehouses, request.POST.get("warehouse_id"))
     suggestions = compute_reorder_suggestions(warehouse=warehouse)
     try:
@@ -75,13 +75,13 @@ def reorder_summary(request):
 # Receipt scanning
 # --------------------------------------------------------------------------
 
-@login_required
+@area_required("assistant_scan")
 def scan_list(request):
     receipts = ScannedReceipt.objects.select_related("uploaded_by", "purchase_invoice")[:30]
     return render(request, "assistant/scan_list.html", {"receipts": receipts})
 
 
-@login_required
+@area_required("assistant_scan")
 @require_POST
 def scan_upload(request):
     image = request.FILES.get("image")
@@ -107,10 +107,13 @@ def scan_upload(request):
     return redirect("assistant:scan_review", pk=receipt.pk)
 
 
-@login_required
+@area_required("assistant_scan")
 def scan_review(request, pk):
     receipt = get_object_or_404(ScannedReceipt, pk=pk)
-    warehouses = Warehouse.objects.filter(is_active=True)
+    if receipt.status != ScannedReceipt.Status.PENDING:
+        messages.info(request, f"This receipt is already {receipt.get_status_display().lower()}.")
+        return redirect("assistant:scan_list")
+    warehouses = accessible_warehouses(request.user)
     suppliers = Party.objects.filter(is_active=True, type__in=[Party.Type.SUPPLIER, Party.Type.BOTH]).order_by("name")
 
     data = receipt.extracted_data or {}
@@ -136,13 +139,17 @@ def scan_review(request, pk):
     return render(request, "assistant/scan_review.html", context)
 
 
-@login_required
+@area_required("assistant_scan")
 @require_POST
 def scan_confirm(request, pk):
     receipt = get_object_or_404(ScannedReceipt, pk=pk)
-    warehouses = Warehouse.objects.filter(is_active=True)
+    warehouses = accessible_warehouses(request.user)
     warehouse = resolve_warehouse(warehouses, request.POST.get("warehouse_id"))
-    supplier = Party.objects.filter(pk=request.POST.get("supplier_id")).first() if request.POST.get("supplier_id") else None
+    supplier_id = request.POST.get("supplier_id", "")
+    supplier = (
+        Party.objects.filter(pk=supplier_id, type__in=[Party.Type.SUPPLIER, Party.Type.BOTH]).first()
+        if supplier_id.isdigit() else None
+    )
 
     if not warehouse or not supplier:
         messages.error(request, "Select both a warehouse and a supplier.")
@@ -154,7 +161,7 @@ def scan_confirm(request, pk):
 
     lines = []
     for item_id, qty, price in zip(item_ids, quantities, unit_prices):
-        if not item_id:
+        if not item_id or not item_id.isdigit():
             continue
         try:
             lines.append({
@@ -189,23 +196,32 @@ def scan_confirm(request, pk):
     except InvalidOperation:
         paid_amount = Decimal("0")
 
-    invoice = complete_purchase(
-        warehouse=warehouse, supplier=supplier, paid_amount=paid_amount,
-        discount=Decimal("0"), cart=ReceiptCart(), user=request.user,
-    )
-
-    receipt.status = ScannedReceipt.Status.CONVERTED
-    receipt.purchase_invoice = invoice
-    receipt.save(update_fields=["status", "purchase_invoice"])
+    with transaction.atomic():
+        # Lock the row so a double-click / resubmit can't create two purchases.
+        locked = ScannedReceipt.objects.select_for_update().get(pk=receipt.pk)
+        if locked.status != ScannedReceipt.Status.PENDING:
+            messages.error(request, f"This receipt is already {locked.get_status_display().lower()}.")
+            return redirect("assistant:scan_list")
+        try:
+            invoice = complete_purchase(
+                warehouse=warehouse, supplier=supplier, paid_amount=paid_amount,
+                discount=Decimal("0"), cart=ReceiptCart(), user=request.user,
+            )
+        except ValueError as exc:
+            messages.error(request, str(exc))
+            return redirect("assistant:scan_review", pk=pk)
+        locked.status = ScannedReceipt.Status.CONVERTED
+        locked.purchase_invoice = invoice
+        locked.save(update_fields=["status", "purchase_invoice"])
 
     messages.success(request, f"Purchase {invoice.invoice_no} created from scanned receipt.")
     return redirect("purchase:detail", pk=invoice.pk)
 
 
-@login_required
+@area_required("assistant_scan")
 @require_POST
 def scan_discard(request, pk):
-    receipt = get_object_or_404(ScannedReceipt, pk=pk)
-    receipt.status = ScannedReceipt.Status.DISCARDED
-    receipt.save(update_fields=["status"])
+    ScannedReceipt.objects.filter(pk=pk, status__in=[
+        ScannedReceipt.Status.PENDING, ScannedReceipt.Status.FAILED,
+    ]).update(status=ScannedReceipt.Status.DISCARDED)
     return redirect("assistant:scan_list")

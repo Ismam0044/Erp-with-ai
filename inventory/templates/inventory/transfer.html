@@ -8,7 +8,7 @@
                     hx-get="{% url 'inventory:set_from_warehouse' %}"
                     hx-target="#item-grid"
                     hx-trigger="change">
-                {% for w in warehouses %}
+                {% for w in source_warehouses %}
                     <option value="{{ w.id }}" {% if from_warehouse and w.id == from_warehouse.id %}selected{% endif %}>{{ w.name }}</option>
                 {% endfor %}
             </select>

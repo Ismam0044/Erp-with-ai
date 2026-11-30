@@ -1,14 +1,14 @@
 from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
+from core.permissions import area_required
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from core.cart import SessionCart
 from core.models import Warehouse
-from core.utils import resolve_warehouse
+from core.utils import accessible_warehouses, resolve_warehouse
 
 from .models import Item, Stock
 from .services import InsufficientStockError, complete_transfer
@@ -21,31 +21,31 @@ def _cart_context(request):
     return {"cart_lines": list(cart)}
 
 
-@login_required
+@area_required("inventory")
 def transfer_entry(request):
-    warehouses = Warehouse.objects.filter(is_active=True)
-    from_warehouse = resolve_warehouse(warehouses, request.session.get("transfer_from_id")) or warehouses.first()
+    source_warehouses = accessible_warehouses(request.user)
+    from_warehouse = resolve_warehouse(source_warehouses, request.session.get("transfer_from_id")) or source_warehouses.first()
     context = {
-        "warehouses": warehouses,
+        "source_warehouses": source_warehouses,
+        "warehouses": Warehouse.objects.filter(is_active=True),
         "from_warehouse": from_warehouse,
         **_cart_context(request),
     }
     return render(request, "inventory/transfer.html", context)
 
 
-@login_required
+@area_required("inventory")
 def set_from_warehouse(request):
-    warehouses = Warehouse.objects.filter(is_active=True)
-    warehouse = resolve_warehouse(warehouses, request.GET.get("from_warehouse_id"))
+    warehouse = resolve_warehouse(accessible_warehouses(request.user), request.GET.get("from_warehouse_id"))
     if warehouse:
         request.session["transfer_from_id"] = warehouse.id
     return item_search(request)
 
 
-@login_required
+@area_required("inventory")
 def item_search(request):
-    warehouses = Warehouse.objects.filter(is_active=True)
-    from_warehouse = resolve_warehouse(warehouses, request.session.get("transfer_from_id")) or warehouses.first()
+    source_warehouses = accessible_warehouses(request.user)
+    from_warehouse = resolve_warehouse(source_warehouses, request.session.get("transfer_from_id")) or source_warehouses.first()
     q = request.GET.get("q", "").strip()
     items = Item.objects.filter(is_active=True)
     if q:
@@ -60,7 +60,7 @@ def item_search(request):
     return render(request, "inventory/_item_grid.html", {"tiles": tiles})
 
 
-@login_required
+@area_required("inventory")
 @require_POST
 def add_to_cart(request):
     item = get_object_or_404(Item, pk=request.POST.get("item_id"), is_active=True)
@@ -69,7 +69,7 @@ def add_to_cart(request):
     return render(request, "inventory/_cart_items.html", _cart_context(request))
 
 
-@login_required
+@area_required("inventory")
 @require_POST
 def update_cart_line(request):
     cart = SessionCart(request, CART_SESSION_KEY)
@@ -81,7 +81,7 @@ def update_cart_line(request):
     return render(request, "inventory/_cart_items.html", _cart_context(request))
 
 
-@login_required
+@area_required("inventory")
 @require_POST
 def remove_cart_line(request):
     cart = SessionCart(request, CART_SESSION_KEY)
@@ -89,12 +89,11 @@ def remove_cart_line(request):
     return render(request, "inventory/_cart_items.html", _cart_context(request))
 
 
-@login_required
+@area_required("inventory")
 @require_POST
 def checkout(request):
-    warehouses = Warehouse.objects.filter(is_active=True)
-    from_warehouse = resolve_warehouse(warehouses, request.POST.get("from_warehouse_id"))
-    to_warehouse = resolve_warehouse(warehouses, request.POST.get("to_warehouse_id"))
+    from_warehouse = resolve_warehouse(accessible_warehouses(request.user), request.POST.get("from_warehouse_id"))
+    to_warehouse = resolve_warehouse(Warehouse.objects.filter(is_active=True), request.POST.get("to_warehouse_id"))
     cart = SessionCart(request, CART_SESSION_KEY)
 
     if not from_warehouse or not to_warehouse:

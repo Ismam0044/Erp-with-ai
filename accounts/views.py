@@ -2,35 +2,32 @@ from datetime import timedelta
 from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
+from core.permissions import area_required
 from django.db.models import Q, Sum
 from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from core.models import Warehouse
-from core.utils import resolve_warehouse
+from core.utils import accessible_warehouses, resolve_warehouse
 
 from .models import CashBookEntry
 
 
-def _accessible_warehouses(user):
-    if user.role == user.Role.OWNER or not user.assigned_warehouses.exists():
-        return Warehouse.objects.filter(is_active=True)
-    return user.assigned_warehouses.filter(is_active=True)
 
-
-@login_required
+@area_required("accounts")
 def cash_book(request):
-    warehouses = _accessible_warehouses(request.user)
+    warehouses = accessible_warehouses(request.user)
     warehouse_id = request.GET.get("warehouse_id")
     today = timezone.localdate()
     date_from = request.GET.get("date_from") or (today - timedelta(days=30)).isoformat()
     date_to = request.GET.get("date_to") or today.isoformat()
 
-    entries = CashBookEntry.objects.filter(date__gte=date_from, date__lte=date_to).select_related("warehouse", "created_by")
-    if warehouse_id:
-        entries = entries.filter(warehouse_id=warehouse_id)
+    entries = CashBookEntry.objects.filter(
+        date__gte=date_from, date__lte=date_to, warehouse__in=warehouses
+    ).select_related("warehouse", "created_by")
+    selected = resolve_warehouse(warehouses, warehouse_id)
+    if selected:
+        entries = entries.filter(warehouse=selected)
     entries = entries.order_by("-date", "-id")
 
     totals = entries.aggregate(
@@ -53,10 +50,10 @@ def cash_book(request):
     return render(request, "accounts/cash_book.html", context)
 
 
-@login_required
+@area_required("accounts")
 @require_POST
 def add_cash_entry(request):
-    warehouses = _accessible_warehouses(request.user)
+    warehouses = accessible_warehouses(request.user)
     warehouse = resolve_warehouse(warehouses, request.POST.get("warehouse_id"))
     try:
         amount = Decimal(request.POST.get("amount") or "0")

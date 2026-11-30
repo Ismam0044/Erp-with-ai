@@ -6,3 +6,13 @@ def resolve_warehouse(queryset, raw_id):
         return queryset.filter(pk=raw_id).first()
     except (ValueError, TypeError):
         return None
+
+
+def accessible_warehouses(user):
+    """Active warehouses this user may work with. Owners, and users with no
+    assigned warehouses (typically managers), see all of them."""
+    from core.models import Warehouse
+
+    if user.role == user.Role.OWNER or not user.assigned_warehouses.exists():
+        return Warehouse.objects.filter(is_active=True)
+    return user.assigned_warehouses.filter(is_active=True)

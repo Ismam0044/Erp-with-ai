@@ -50,18 +50,18 @@
 
 <div class="row g-3">
     <div class="col-md-6">
-        <a href="{% url 'sales:pos' %}" class="card-surface d-block p-4 text-decoration-none text-dark">
+        {% if can.sales %}<a href="{% url 'sales:pos' %}" class="card-surface d-block p-4 text-decoration-none text-dark">
             <i class="bi bi-cart-check fs-2 text-primary"></i>
             <h5 class="mt-2 mb-1">Start a Sale</h5>
             <p class="text-muted small mb-0">Open the POS screen to bill a customer.</p>
-        </a>
+        </a>{% endif %}
     </div>
     <div class="col-md-6">
-        <a href="{% url 'purchase:entry' %}" class="card-surface d-block p-4 text-decoration-none text-dark">
+        {% if can.purchase %}<a href="{% url 'purchase:entry' %}" class="card-surface d-block p-4 text-decoration-none text-dark">
             <i class="bi bi-truck fs-2 text-primary"></i>
             <h5 class="mt-2 mb-1">Record a Purchase</h5>
             <p class="text-muted small mb-0">Receive stock from a supplier.</p>
-        </a>
+        </a>{% endif %}
     </div>
 </div>
 {% endblock %}

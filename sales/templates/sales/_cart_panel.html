@@ -47,10 +47,16 @@
             var discountInput = document.getElementById('discount-input');
             var discount = parseFloat((discountInput && discountInput.value) || '0') || 0;
             var grandEl = totalsBox.querySelector('.grand span:last-child');
-            if (grandEl) grandEl.textContent = '৳' + (subtotal - discount).toFixed(2);
+            var total = Math.max(subtotal - discount, 0).toFixed(2);
+            if (grandEl) grandEl.textContent = '৳' + total;
+            // Keep "Paid" equal to the total until the cashier types their own
+            // amount (e.g. a partial payment on credit).
+            var paidInput = document.getElementById('id-paid-amount');
+            if (paidInput && paidInput.dataset.edited !== 'true') paidInput.value = total;
         }
         document.body.addEventListener('input', function (e) {
             if (e.target && e.target.id === 'discount-input') recompute();
+            if (e.target && e.target.id === 'id-paid-amount') e.target.dataset.edited = 'true';
         });
         document.body.addEventListener('htmx:afterSwap', recompute);
         recompute();

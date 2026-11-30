@@ -42,47 +42,47 @@
             </a>
 
             <div class="sidebar-section">Transactions</div>
-            <a href="{% url 'sales:pos' %}" class="sidebar-link {% if request.resolver_match.app_name == 'sales' %}active{% endif %}">
+            {% if can.sales %}<a href="{% url 'sales:pos' %}" class="sidebar-link {% if request.resolver_match.app_name == 'sales' %}active{% endif %}">
                 <i class="bi bi-cart-check"></i> Sales / POS
-            </a>
-            <a href="{% url 'purchase:entry' %}" class="sidebar-link {% if request.resolver_match.app_name == 'purchase' %}active{% endif %}">
+            </a>{% endif %}
+            {% if can.purchase %}<a href="{% url 'purchase:entry' %}" class="sidebar-link {% if request.resolver_match.app_name == 'purchase' %}active{% endif %}">
                 <i class="bi bi-truck"></i> Purchase
-            </a>
+            </a>{% endif %}
 
             <div class="sidebar-section">Records</div>
-            <a href="{% url 'parties:list' %}" class="sidebar-link {% if request.resolver_match.app_name == 'parties' %}active{% endif %}">
+            {% if can.parties %}<a href="{% url 'parties:list' %}" class="sidebar-link {% if request.resolver_match.app_name == 'parties' %}active{% endif %}">
                 <i class="bi bi-people"></i> Parties &amp; Ledger
-            </a>
-            <a href="{% url 'accounts:cash_book' %}" class="sidebar-link {% if request.resolver_match.app_name == 'accounts' %}active{% endif %}">
+            </a>{% endif %}
+            {% if can.accounts %}<a href="{% url 'accounts:cash_book' %}" class="sidebar-link {% if request.resolver_match.app_name == 'accounts' %}active{% endif %}">
                 <i class="bi bi-journal-text"></i> Cash Book
-            </a>
-            <a href="/admin/inventory/item/" class="sidebar-link">
+            </a>{% endif %}
+            {% if user.is_staff %}<a href="/admin/inventory/item/" class="sidebar-link">
                 <i class="bi bi-box-seam"></i> Items &amp; Stock
-            </a>
-            <a href="{% url 'inventory:transfer_entry' %}" class="sidebar-link {% if request.resolver_match.app_name == 'inventory' %}active{% endif %}">
+            </a>{% endif %}
+            {% if can.inventory %}<a href="{% url 'inventory:transfer_entry' %}" class="sidebar-link {% if request.resolver_match.app_name == 'inventory' %}active{% endif %}">
                 <i class="bi bi-arrow-left-right"></i> Stock Transfer
-            </a>
+            </a>{% endif %}
 
             <div class="sidebar-section">Reports</div>
-            <a href="{% url 'reports:index' %}" class="sidebar-link {% if request.resolver_match.app_name == 'reports' %}active{% endif %}">
+            {% if can.reports %}<a href="{% url 'reports:index' %}" class="sidebar-link {% if request.resolver_match.app_name == 'reports' %}active{% endif %}">
                 <i class="bi bi-bar-chart"></i> Reports
-            </a>
+            </a>{% endif %}
 
             <div class="sidebar-section">AI Assistant</div>
-            <a href="{% url 'assistant:chat' %}" class="sidebar-link {% if request.resolver_match.url_name == 'chat' %}active{% endif %}">
+            {% if can.assistant_chat %}<a href="{% url 'assistant:chat' %}" class="sidebar-link {% if request.resolver_match.url_name == 'chat' %}active{% endif %}">
                 <i class="bi bi-chat-dots"></i> Ask AI
-            </a>
-            <a href="{% url 'assistant:reorder' %}" class="sidebar-link {% if request.resolver_match.url_name == 'reorder' %}active{% endif %}">
+            </a>{% endif %}
+            {% if can.assistant_reorder %}<a href="{% url 'assistant:reorder' %}" class="sidebar-link {% if request.resolver_match.url_name == 'reorder' %}active{% endif %}">
                 <i class="bi bi-graph-up-arrow"></i> Smart Reorder
-            </a>
-            <a href="{% url 'assistant:scan_list' %}" class="sidebar-link {% if request.resolver_match.app_name == 'assistant' and 'scan' in request.resolver_match.url_name %}active{% endif %}">
+            </a>{% endif %}
+            {% if can.assistant_scan %}<a href="{% url 'assistant:scan_list' %}" class="sidebar-link {% if request.resolver_match.app_name == 'assistant' and 'scan' in request.resolver_match.url_name %}active{% endif %}">
                 <i class="bi bi-camera"></i> Scan Receipt
-            </a>
+            </a>{% endif %}
 
             <div class="sidebar-section">System</div>
-            <a href="/admin/" class="sidebar-link">
+            {% if user.is_staff %}<a href="/admin/" class="sidebar-link">
                 <i class="bi bi-gear"></i> Admin Panel
-            </a>
+            </a>{% endif %}
         </aside>
 
         <div class="main-col">

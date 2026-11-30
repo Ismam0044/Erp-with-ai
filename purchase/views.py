@@ -1,13 +1,12 @@
 from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
+from core.permissions import area_required, check_warehouse_access
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from core.cart import SessionCart
-from core.models import Warehouse
-from core.utils import resolve_warehouse
+from core.utils import accessible_warehouses, resolve_warehouse
 from inventory.models import Item
 from parties.models import Party
 
@@ -17,14 +16,9 @@ from .services import complete_purchase
 CART_SESSION_KEY = "purchase_cart"
 
 
-def _accessible_warehouses(user):
-    if user.role == user.Role.OWNER or not user.assigned_warehouses.exists():
-        return Warehouse.objects.filter(is_active=True)
-    return user.assigned_warehouses.filter(is_active=True)
-
 
 def _current_warehouse(request):
-    warehouses = _accessible_warehouses(request.user)
+    warehouses = accessible_warehouses(request.user)
     warehouse_id = request.session.get("purchase_warehouse_id")
     warehouse = resolve_warehouse(warehouses, warehouse_id)
     return warehouse or warehouses.first()
@@ -36,9 +30,9 @@ def _cart_context(request, warehouse):
     return {"cart_lines": lines, "cart_subtotal": cart.subtotal, "warehouse": warehouse}
 
 
-@login_required
+@area_required("purchase")
 def entry(request):
-    warehouses = _accessible_warehouses(request.user)
+    warehouses = accessible_warehouses(request.user)
     warehouse = _current_warehouse(request)
     if warehouse:
         request.session["purchase_warehouse_id"] = warehouse.id
@@ -51,17 +45,17 @@ def entry(request):
     return render(request, "purchase/entry.html", context)
 
 
-@login_required
+@area_required("purchase")
 def set_warehouse(request):
     warehouse_id = request.GET.get("warehouse_id") or request.POST.get("warehouse_id")
-    warehouses = _accessible_warehouses(request.user)
+    warehouses = accessible_warehouses(request.user)
     warehouse = resolve_warehouse(warehouses, warehouse_id)
     if warehouse:
         request.session["purchase_warehouse_id"] = warehouse.id
     return item_search(request)
 
 
-@login_required
+@area_required("purchase")
 def item_search(request):
     q = request.GET.get("q", "").strip()
     items = Item.objects.filter(is_active=True)
@@ -71,7 +65,7 @@ def item_search(request):
     return render(request, "purchase/_item_grid.html", {"items": items})
 
 
-@login_required
+@area_required("purchase")
 @require_POST
 def add_to_cart(request):
     warehouse = _current_warehouse(request)
@@ -81,7 +75,7 @@ def add_to_cart(request):
     return render(request, "purchase/_cart_update.html", _cart_context(request, warehouse))
 
 
-@login_required
+@area_required("purchase")
 @require_POST
 def update_cart_line(request):
     warehouse = _current_warehouse(request)
@@ -100,7 +94,7 @@ def update_cart_line(request):
     return render(request, "purchase/_cart_update.html", _cart_context(request, warehouse))
 
 
-@login_required
+@area_required("purchase")
 @require_POST
 def remove_cart_line(request):
     warehouse = _current_warehouse(request)
@@ -109,7 +103,7 @@ def remove_cart_line(request):
     return render(request, "purchase/_cart_update.html", _cart_context(request, warehouse))
 
 
-@login_required
+@area_required("purchase")
 @require_POST
 def checkout(request):
     warehouse = _current_warehouse(request)
@@ -148,7 +142,8 @@ def checkout(request):
     return redirect("purchase:detail", pk=invoice.pk)
 
 
-@login_required
+@area_required("purchase")
 def detail(request, pk):
     invoice = get_object_or_404(PurchaseInvoice.objects.select_related("supplier", "warehouse"), pk=pk)
+    check_warehouse_access(request.user, invoice.warehouse)
     return render(request, "purchase/detail.html", {"invoice": invoice, "items": invoice.items.select_related("item")})

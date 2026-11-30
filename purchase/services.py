@@ -18,8 +18,14 @@ def generate_invoice_no(warehouse):
 def complete_purchase(*, warehouse, supplier, paid_amount, discount, cart, user, payment_mode=PurchaseInvoice.PaymentMode.CASH):
     if len(cart) == 0:
         raise ValueError("Cart is empty.")
+    if payment_mode not in PurchaseInvoice.PaymentMode.values:
+        raise ValueError("Invalid payment mode.")
 
     subtotal = cart.subtotal
+    if discount < 0 or discount > subtotal:
+        raise ValueError("Discount must be between 0 and the subtotal.")
+    if paid_amount < 0:
+        raise ValueError("Paid amount can't be negative.")
     total = subtotal - discount
 
     invoice = PurchaseInvoice.objects.create(

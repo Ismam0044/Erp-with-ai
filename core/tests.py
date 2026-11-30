@@ -1,1 +1,183 @@
-# Create your tests here.
+import tempfile
+from decimal import Decimal
+
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, override_settings
+from django.urls import reverse
+
+from accounts.models import CashBookEntry, Voucher
+from assistant.models import ScannedReceipt
+from core.models import User, Warehouse
+from inventory.models import Item, ItemGroup, Stock, Unit
+from parties.models import LedgerEntry, Party
+from purchase.models import PurchaseInvoice
+from sales.models import SalesInvoice
+
+
+class BaseERPTest(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.wh_a = Warehouse.objects.create(name="Store A")
+        cls.wh_b = Warehouse.objects.create(name="Store B")
+        cls.owner = User.objects.create_user("owner", password="pw", role=User.Role.OWNER)
+        cls.manager = User.objects.create_user("manager", password="pw", role=User.Role.MANAGER)
+        cls.cashier = User.objects.create_user("cashier", password="pw", role=User.Role.CASHIER)
+        cls.cashier.assigned_warehouses.add(cls.wh_a)
+        cls.keeper = User.objects.create_user("keeper", password="pw", role=User.Role.STOCK_KEEPER)
+        cls.keeper.assigned_warehouses.add(cls.wh_a)
+
+        unit = Unit.objects.create(name="Piece", short_name="pc")
+        group = ItemGroup.objects.create(name="General")
+        cls.item = Item.objects.create(name="Rice", group=group, unit=unit, cost_price=50, sale_price=60)
+        Stock.objects.create(item=cls.item, warehouse=cls.wh_a, quantity=100)
+        Stock.objects.create(item=cls.item, warehouse=cls.wh_b, quantity=100)
+
+        cls.customer = Party.objects.create(name="Karim", type=Party.Type.CUSTOMER)
+        cls.supplier = Party.objects.create(name="Acme Supply", type=Party.Type.SUPPLIER)
+
+    def login(self, user):
+        self.client.force_login(user)
+
+
+class RolePermissionTests(BaseERPTest):
+    def test_cashier_area_access(self):
+        self.login(self.cashier)
+        self.assertEqual(self.client.get(reverse("sales:pos")).status_code, 200)
+        self.assertEqual(self.client.get(reverse("parties:list")).status_code, 200)
+        for name in ["purchase:entry", "accounts:cash_book", "reports:index",
+                     "inventory:transfer_entry", "assistant:chat", "assistant:scan_list"]:
+            self.assertEqual(self.client.get(reverse(name)).status_code, 403, name)
+
+    def test_stock_keeper_area_access(self):
+        self.login(self.keeper)
+        for name in ["purchase:entry", "inventory:transfer_entry", "assistant:reorder", "assistant:scan_list"]:
+            self.assertEqual(self.client.get(reverse(name)).status_code, 200, name)
+        for name in ["sales:pos", "accounts:cash_book", "reports:index", "assistant:chat"]:
+            self.assertEqual(self.client.get(reverse(name)).status_code, 403, name)
+
+    def test_owner_and_manager_see_everything(self):
+        for user in (self.owner, self.manager):
+            self.login(user)
+            for name in ["sales:pos", "purchase:entry", "accounts:cash_book", "reports:index",
+                         "inventory:transfer_entry", "assistant:chat", "parties:list"]:
+                self.assertEqual(self.client.get(reverse(name)).status_code, 200, (user, name))
+
+    def test_sidebar_hides_forbidden_links(self):
+        self.login(self.cashier)
+        html = self.client.get(reverse("dashboard")).content.decode()
+        self.assertIn(reverse("sales:pos"), html)
+        self.assertNotIn(reverse("accounts:cash_book"), html)
+        self.assertNotIn(reverse("reports:index"), html)
+
+    def test_cashier_cannot_open_other_warehouse_receipt(self):
+        other = SalesInvoice.objects.create(
+            invoice_no="SI-X", warehouse=self.wh_b, date="2026-11-30", created_by=self.owner)
+        self.login(self.cashier)
+        self.assertEqual(self.client.get(reverse("sales:receipt", args=[other.pk])).status_code, 403)
+
+    def test_cash_book_only_shows_accessible_warehouses(self):
+        for wh in (self.wh_a, self.wh_b):
+            CashBookEntry.objects.create(warehouse=wh, date="2026-11-30", entry_type="IN",
+                                         amount=10, description=f"entry-{wh.name}", created_by=self.owner)
+        self.manager.assigned_warehouses.add(self.wh_a)
+        self.login(self.manager)
+        html = self.client.get(reverse("accounts:cash_book"),
+                               {"date_from": "2026-11-01", "date_to": "2026-11-30"}).content.decode()
+        self.assertIn("entry-Store A", html)
+        self.assertNotIn("entry-Store B", html)
+
+    def test_keeper_cannot_transfer_out_of_unassigned_warehouse(self):
+        self.login(self.keeper)
+        session = self.client.session
+        session["transfer_cart"] = {str(self.item.id): {"name": "Rice", "unit": "pc", "quantity": "5", "unit_price": "0"}}
+        session.save()
+        self.client.post(reverse("inventory:checkout"),
+                         {"from_warehouse_id": self.wh_b.id, "to_warehouse_id": self.wh_a.id})
+        self.assertEqual(Stock.objects.get(item=self.item, warehouse=self.wh_b).quantity, 100)
+
+
+@override_settings(MEDIA_ROOT=tempfile.mkdtemp())
+class ScanConfirmOnceTests(BaseERPTest):
+    def test_second_confirm_does_not_duplicate_purchase(self):
+        receipt = ScannedReceipt.objects.create(
+            image=SimpleUploadedFile("r.jpg", b"x", content_type="image/jpeg"),
+            uploaded_by=self.owner,
+            extracted_data={"items": [{"name": "Rice", "quantity": 10, "unit_price": 50}]},
+        )
+        self.login(self.owner)
+        data = {"warehouse_id": self.wh_a.id, "supplier_id": self.supplier.id,
+                "item_id": [self.item.id], "quantity": ["10"], "unit_price": ["50"], "paid_amount": "0"}
+        url = reverse("assistant:scan_confirm", args=[receipt.pk])
+        self.client.post(url, data)
+        self.client.post(url, data)
+
+        self.assertEqual(PurchaseInvoice.objects.count(), 1)
+        self.assertEqual(Stock.objects.get(item=self.item, warehouse=self.wh_a).quantity, 110)
+        receipt.refresh_from_db()
+        self.assertEqual(receipt.status, ScannedReceipt.Status.CONVERTED)
+
+    def test_discard_cannot_undo_converted(self):
+        receipt = ScannedReceipt.objects.create(
+            image=SimpleUploadedFile("r.jpg", b"x", content_type="image/jpeg"),
+            uploaded_by=self.owner, status=ScannedReceipt.Status.CONVERTED)
+        self.login(self.owner)
+        self.client.post(reverse("assistant:scan_discard", args=[receipt.pk]))
+        receipt.refresh_from_db()
+        self.assertEqual(receipt.status, ScannedReceipt.Status.CONVERTED)
+
+
+class WalkInSaleTests(BaseERPTest):
+    def checkout(self, **post):
+        self.login(self.cashier)
+        session = self.client.session
+        session["pos_warehouse_id"] = self.wh_a.id
+        session["sales_cart"] = {str(self.item.id): {"name": "Rice", "unit": "pc", "quantity": "2", "unit_price": "60"}}
+        session.save()
+        return self.client.post(reverse("sales:checkout"), {"payment_type": "CASH", "discount": "0", **post})
+
+    def test_walk_in_underpaid_is_rejected(self):
+        self.checkout(paid_amount="50")
+        self.assertEqual(SalesInvoice.objects.count(), 0)
+        self.assertEqual(Stock.objects.get(item=self.item, warehouse=self.wh_a).quantity, 100)
+
+    def test_walk_in_overpaid_is_rejected(self):
+        self.checkout(paid_amount="500")
+        self.assertEqual(SalesInvoice.objects.count(), 0)
+
+    def test_walk_in_fully_paid_succeeds(self):
+        self.checkout(paid_amount="120")
+        self.assertEqual(SalesInvoice.objects.count(), 1)
+        self.assertEqual(CashBookEntry.objects.get().amount, Decimal("120"))
+
+    def test_credit_sale_to_customer_goes_on_ledger(self):
+        self.checkout(paid_amount="20", party_id=self.customer.id)
+        self.assertEqual(SalesInvoice.objects.count(), 1)
+        self.assertEqual(self.customer.get_balance(), Decimal("100"))
+
+    def test_discount_larger_than_subtotal_is_rejected(self):
+        self.checkout(paid_amount="0", discount="500", party_id=self.customer.id)
+        self.assertEqual(SalesInvoice.objects.count(), 0)
+
+
+class PartyTransactionTests(BaseERPTest):
+    def post(self, **data):
+        self.login(self.cashier)
+        return self.client.post(reverse("parties:record_transaction", args=[self.customer.pk]),
+                                {"warehouse_id": self.wh_a.id, "amount": "100", "mode": "CASH", **data})
+
+    def test_missing_voucher_type_is_rejected_not_500(self):
+        response = self.post()
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(Voucher.objects.count(), 0)
+        self.assertEqual(LedgerEntry.objects.count(), 0)
+
+    def test_invalid_mode_is_rejected(self):
+        self.post(voucher_type="RECEIPT", mode="BITCOIN")
+        self.assertEqual(Voucher.objects.count(), 0)
+
+    def test_receipt_records_voucher_cashbook_and_ledger(self):
+        self.post(voucher_type="RECEIPT")
+        voucher = Voucher.objects.get()
+        self.assertEqual(LedgerEntry.objects.get().reference, f"Voucher-{voucher.pk}")
+        self.assertEqual(CashBookEntry.objects.get().amount, Decimal("100"))
+        self.assertEqual(self.customer.get_balance(), Decimal("-100"))
