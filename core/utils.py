@@ -20,3 +20,20 @@ def accessible_warehouses(user):
     if user.role == user.Role.OWNER or not user._has_assigned_warehouses:
         return Warehouse.objects.filter(is_active=True)
     return user.assigned_warehouses.filter(is_active=True)
+
+
+def date_param(request, name, default):
+    """A YYYY-MM-DD query parameter as a date; `default` if missing or invalid.
+
+    Querying a DateField with a malformed string raises ValidationError (a 500),
+    so every report/filter date goes through here.
+    """
+    from datetime import date
+
+    raw = request.GET.get(name)
+    if raw:
+        try:
+            return date.fromisoformat(raw)
+        except ValueError:
+            pass
+    return default

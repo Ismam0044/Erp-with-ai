@@ -354,3 +354,41 @@ class AIResilienceTests(BaseERPTest):
         opts = services._client()._api_client._http_options
         self.assertEqual(opts.timeout, services.REQUEST_TIMEOUT_MS)
         self.assertEqual(opts.retry_options.attempts, 1)
+
+
+class PolishTests(BaseERPTest):
+    def test_bad_dates_in_query_fall_back_instead_of_500(self):
+        self.login(self.manager)
+        self.assertEqual(self.client.get(reverse("reports:daily_sales"), {"date": "not-a-date"}).status_code, 200)
+        resp = self.client.get(reverse("accounts:cash_book"), {"date_from": "2026-13-40", "date_to": "x"})
+        self.assertEqual(resp.status_code, 200)
+
+    def test_receipt_upload_rejects_non_images(self):
+        self.login(self.manager)
+        fake = SimpleUploadedFile("receipt.jpg", b"%PDF-1.4 not an image", content_type="image/jpeg")
+        resp = self.client.post(reverse("assistant:scan_upload"), {"image": fake}, follow=True)
+        self.assertContains(resp, "isn&#x27;t a readable image")
+        self.assertFalse(ScannedReceipt.objects.exists())
+
+    def test_pos_pages_have_skeletons_and_mobile_cart_bar(self):
+        for user, name in [(self.cashier, "sales:pos"), (self.keeper, "purchase:entry"),
+                           (self.keeper, "inventory:transfer_entry")]:
+            self.login(user)
+            html = self.client.get(reverse(name)).content.decode()
+            self.assertIn('id="mobile-cart-bar"', html, name)
+            self.assertIn('class="skeleton-tile"', html, name)
+            self.assertIn('id="cart-panel"', html, name)
+
+    def test_receipt_has_thermal_and_a4_print(self):
+        WalkInSaleTests.checkout(self, paid_amount="120")
+        invoice = SalesInvoice.objects.get()
+        html = self.client.get(reverse("sales:receipt", args=[invoice.pk])).content.decode()
+        self.assertIn('data-print="thermal"', html)
+        self.assertIn('class="thermal-slip"', html)
+
+    def test_admin_uses_app_branding(self):
+        admin = User.objects.create_superuser("root", password="pw")
+        self.login(admin)
+        html = self.client.get("/admin/").content.decode()
+        self.assertIn("css/admin.css", html)
+        self.assertIn("Back to app", html)

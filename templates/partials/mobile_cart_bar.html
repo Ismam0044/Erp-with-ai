@@ -1,0 +1,16 @@
+{# Phones only: a floating bar with the cart summary that jumps to the cart. #}
+{# Filled in by updateCartBar() in base.html; hidden while the cart is empty or already on screen. #}
+<div id="mobile-cart-bar" class="mobile-cart-bar is-hidden lg:hidden print:hidden">
+    <button type="button" data-scroll-to="#cart-panel"
+            class="flex w-full cursor-pointer items-center gap-3 rounded-2xl bg-linear-to-br from-brand-500 to-violet-600 p-2.5 pr-4 text-left text-white shadow-glow ring-1 ring-white/15 active:scale-[0.99]">
+        <span class="relative grid size-11 shrink-0 place-items-center rounded-xl bg-white/15">
+            {% icon bar_icon "size-5" %}
+            <span data-bar-count class="num absolute -top-1.5 -right-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-white px-1 text-[11px] font-bold text-brand-700 shadow">0</span>
+        </span>
+        <span class="min-w-0 flex-1 leading-tight">
+            <span data-bar-label class="block text-[11px] font-medium text-white/75">0 items</span>
+            <span data-bar-total class="num block font-display text-lg font-bold tracking-tight"></span>
+        </span>
+        <span class="inline-flex items-center gap-1 text-sm font-semibold">{{ action }} {% icon "chevron-up" "size-4" %}</span>
+    </button>
+</div>

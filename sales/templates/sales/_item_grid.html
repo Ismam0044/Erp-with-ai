@@ -1,6 +1,6 @@
 {% if tiles %}
     {% for tile in tiles %}
-        <button type="button" class="item-tile group"
+        <button type="button" class="item-tile group" data-item-id="{{ tile.item.id }}"
                 hx-post="{% url 'sales:add_to_cart' %}"
                 hx-vals='{"item_id": "{{ tile.item.id }}"}'
                 hx-target="#cart-items"

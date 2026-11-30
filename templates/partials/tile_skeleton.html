@@ -1,0 +1,13 @@
+{# Placeholder tiles shown until the first item search returns. #}
+{% for _ in "12345678" %}
+<div class="skeleton-tile" aria-hidden="true">
+    <div class="skel mb-3 size-10 rounded-xl"></div>
+    <div class="skel h-3 w-4/5"></div>
+    <div class="skel mt-2 h-2.5 w-1/2"></div>
+    <div class="mt-4 flex items-end justify-between">
+        <div class="skel h-4 w-14"></div>
+        <div class="skel h-4 w-9 rounded-full"></div>
+    </div>
+</div>
+{% endfor %}
+<span class="sr-only" role="status">Loading items…</span>

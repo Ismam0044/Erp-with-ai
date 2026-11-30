@@ -6,12 +6,13 @@
     <div class="mb-4 flex items-center justify-between gap-3 print:hidden">
         <a href="{% url 'sales:pos' %}" class="btn-ghost btn-sm -ml-3">{% icon "arrow-left" "size-4" %} Back to POS</a>
         <div class="flex gap-2">
-            <button type="button" onclick="window.print()" class="btn-secondary">{% icon "printer" "size-4" %} Print</button>
+            <button type="button" data-print="thermal" class="btn-secondary" title="Print an 80mm slip for a receipt printer">{% icon "receipt-text" "size-4" %} <span class="hidden sm:inline">Print</span> receipt</button>
+            <button type="button" data-print="a4" class="btn-secondary" title="Print a full-page A4 invoice">{% icon "printer" "size-4" %} <span class="hidden sm:inline">Print</span> A4</button>
             <a href="{% url 'sales:pos' %}" class="btn-primary">{% icon "plus" "size-4" %} New sale</a>
         </div>
     </div>
 
-    <article class="card print-plain overflow-hidden">
+    <article class="a4-sheet card print-plain overflow-hidden">
         <!-- Header band -->
         <div class="relative overflow-hidden bg-linear-to-br from-brand-500 via-brand-600 to-violet-700 px-8 py-7 text-white print:bg-none print:text-ink">
             <div class="pointer-events-none absolute -top-16 -right-10 size-56 rounded-full bg-white/10 blur-2xl print:hidden"></div>
@@ -78,5 +79,29 @@
 
         <div class="border-t border-line bg-surface-2 px-8 py-4 text-center text-xs text-ink-3">Thank you for shopping with us!</div>
     </article>
+
+    <!-- 80mm thermal slip: only rendered when "Print receipt" is used. -->
+    <div class="thermal-slip" aria-hidden="true">
+        <div class="ts-center ts-strong ts-lg">A2i ERP</div>
+        <div class="ts-center">{{ invoice.warehouse.name }}</div>
+        <div class="ts-rule"></div>
+        <div class="ts-row"><span>Invoice</span><span>{{ invoice.invoice_no }}</span></div>
+        <div class="ts-row"><span>Date</span><span>{{ invoice.date|date:"d/m/Y" }} {{ invoice.created_at|time:"g:i A" }}</span></div>
+        <div class="ts-row"><span>Customer</span><span>{{ invoice.party.name|default:"Walk-in" }}</span></div>
+        <div class="ts-row"><span>Cashier</span><span>{{ invoice.created_by.get_full_name|default:invoice.created_by.username }}</span></div>
+        <div class="ts-rule"></div>
+        {% for line in items %}
+            <div class="ts-strong">{{ line.item.name }}</div>
+            <div class="ts-row"><span>{{ line.quantity|floatformat:"-2" }} {{ line.item.unit.short_name }} × {{ line.unit_price|floatformat:"2g" }}</span><span>{{ line.line_total|floatformat:"2g" }}</span></div>
+        {% endfor %}
+        <div class="ts-rule"></div>
+        <div class="ts-row"><span>Subtotal</span><span>{{ invoice.subtotal|floatformat:"2g" }}</span></div>
+        {% if invoice.discount %}<div class="ts-row"><span>Discount</span><span>-{{ invoice.discount|floatformat:"2g" }}</span></div>{% endif %}
+        <div class="ts-row ts-strong ts-lg"><span>TOTAL (BDT)</span><span>{{ invoice.total|floatformat:"2g" }}</span></div>
+        <div class="ts-row"><span>Paid ({{ invoice.get_payment_type_display }})</span><span>{{ invoice.paid_amount|floatformat:"2g" }}</span></div>
+        {% if invoice.due_amount > 0 %}<div class="ts-row ts-strong"><span>Due</span><span>{{ invoice.due_amount|floatformat:"2g" }}</span></div>{% endif %}
+        <div class="ts-rule"></div>
+        <div class="ts-center">Thank you for shopping with us!</div>
+    </div>
 </div>
 {% endblock %}

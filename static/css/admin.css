@@ -1,0 +1,228 @@
+/*
+ * Django admin, restyled to match the A2i ERP app (see assets/tailwind.css).
+ * Plain CSS: it only re-points Django's own CSS variables and polishes a few
+ * elements, so admin upgrades keep working.
+ */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("../fonts/inter-latin-var.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 500 800;
+  font-display: swap;
+  src: url("../fonts/plus-jakarta-sans-latin-var.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Noto Sans Bengali";
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url("../fonts/noto-sans-bengali-taka.woff2") format("woff2");
+  unicode-range: U+09F3;
+}
+
+html[data-theme="light"],
+:root {
+  --primary: #6366f1;
+  --secondary: #4f46e5;
+  --accent: #c7d2fe;
+  --primary-fg: #fff;
+
+  --body-fg: #0f1222;
+  --body-bg: #f5f6fb;
+  --body-quiet-color: #8a90a8;
+  --body-medium-color: #4b5168;
+  --body-loud-color: #0f1222;
+
+  --header-color: #a5abc8;
+  --header-branding-color: #fff;
+  --header-bg: #0b0e1f;
+  --header-link-color: #e0e7ff;
+
+  --breadcrumbs-fg: #8a90a8;
+  --breadcrumbs-link-fg: #4f46e5;
+  --breadcrumbs-bg: #ffffff;
+
+  --link-fg: #4f46e5;
+  --link-hover-color: #4338ca;
+  --link-selected-fg: #4338ca;
+
+  --hairline-color: #e7e9f2;
+  --border-color: #d6d9e6;
+
+  --error-fg: #e11d48;
+  --message-info-bg: #eef2ff;
+  --message-success-bg: #ecfdf5;
+  --message-warning-bg: #fffbeb;
+  --message-error-bg: #fff1f2;
+
+  --darkened-bg: #f8f9fc;
+  --selected-bg: #eef2ff;
+  --selected-row: #eef2ff;
+
+  --button-fg: #fff;
+  --button-bg: #6366f1;
+  --button-hover-bg: #4f46e5;
+  --default-button-bg: #4f46e5;
+  --default-button-hover-bg: #4338ca;
+  --close-button-bg: #8a90a8;
+  --close-button-hover-bg: #4b5168;
+  --delete-button-bg: #e11d48;
+  --delete-button-hover-bg: #be123c;
+
+  --object-tools-bg: #4b5168;
+  --object-tools-hover-bg: #0f1222;
+
+  --font-family-primary: "Inter", "Noto Sans Bengali", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --erp-surface: #ffffff;
+  --erp-radius: 14px;
+  --erp-shadow: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.04);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --primary: #818cf8;
+    --primary-fg: #fff;
+    --body-fg: #eceefb;
+    --body-bg: #090b16;
+    --body-quiet-color: #6c7396;
+    --body-medium-color: #a5abc8;
+    --body-loud-color: #ffffff;
+    --breadcrumbs-fg: #6c7396;
+    --breadcrumbs-link-fg: #a5b4fc;
+    --breadcrumbs-bg: #10132a;
+    --link-fg: #a5b4fc;
+    --link-hover-color: #c7d2fe;
+    --link-selected-fg: #c7d2fe;
+    --hairline-color: #232849;
+    --border-color: #2e345c;
+    --error-fg: #fb7185;
+    --message-info-bg: #1e1b4b;
+    --message-success-bg: #052e1c;
+    --message-warning-bg: #3a2604;
+    --message-error-bg: #3f0a17;
+    --darkened-bg: #151935;
+    --selected-bg: #1b2042;
+    --selected-row: #1e1b4b;
+    --close-button-bg: #2e345c;
+    --close-button-hover-bg: #4b5168;
+    --erp-surface: #10132a;
+    color-scheme: dark;
+  }
+}
+
+html[data-theme="dark"] {
+  --primary: #818cf8;
+  --primary-fg: #fff;
+  --body-fg: #eceefb;
+  --body-bg: #090b16;
+  --body-quiet-color: #6c7396;
+  --body-medium-color: #a5abc8;
+  --body-loud-color: #ffffff;
+  --breadcrumbs-fg: #6c7396;
+  --breadcrumbs-link-fg: #a5b4fc;
+  --breadcrumbs-bg: #10132a;
+  --link-fg: #a5b4fc;
+  --link-hover-color: #c7d2fe;
+  --link-selected-fg: #c7d2fe;
+  --hairline-color: #232849;
+  --border-color: #2e345c;
+  --error-fg: #fb7185;
+  --message-info-bg: #1e1b4b;
+  --message-success-bg: #052e1c;
+  --message-warning-bg: #3a2604;
+  --message-error-bg: #3f0a17;
+  --darkened-bg: #151935;
+  --selected-bg: #1b2042;
+  --selected-row: #1e1b4b;
+  --close-button-bg: #2e345c;
+  --close-button-hover-bg: #4b5168;
+  --erp-surface: #10132a;
+  color-scheme: dark;
+}
+
+body { font-size: 14px; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, #site-name { font-family: "Plus Jakarta Sans", "Inter", sans-serif; letter-spacing: -0.012em; }
+
+/* Header */
+#header { padding: 12px 32px; box-shadow: inset 0 -1px 0 rgb(255 255 255 / 0.06); }
+.erp-brand { display: inline-flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; }
+.erp-logo {
+  display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px;
+  background: linear-gradient(135deg, #818cf8, #6366f1 50%, #7c3aed); color: #fff;
+  font-size: 15px; font-weight: 800; box-shadow: 0 8px 24px -8px rgb(99 102 241 / 0.55);
+}
+.erp-brand-sub { color: #8a90a8; font-weight: 500; }
+#user-tools a { border-bottom: 0; }
+#user-tools a:hover, #user-tools a:focus { color: #fff; text-decoration: none; }
+.erp-back { font-weight: 600; color: #a5b4fc !important; }
+
+/* Breadcrumbs */
+div.breadcrumbs { padding: 12px 32px; border-bottom: 1px solid var(--hairline-color); color: var(--breadcrumbs-fg); }
+div.breadcrumbs a { font-weight: 500; }
+
+/* Content cards */
+#content h1 { font-size: 22px; font-weight: 800; margin-bottom: 18px; }
+.module, .inline-group {
+  background: var(--erp-surface); border: 1px solid var(--hairline-color);
+  border-radius: var(--erp-radius); box-shadow: var(--erp-shadow); overflow: hidden;
+}
+.module h2, .module caption, .inline-group h2 {
+  background: var(--darkened-bg); color: var(--body-medium-color);
+  font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+  padding: 12px 16px; border-bottom: 1px solid var(--hairline-color);
+}
+.module h2 a, .module caption a { color: var(--body-medium-color); }
+#nav-sidebar .module { box-shadow: none; }
+
+/* Tables */
+thead th, tfoot td { background: var(--darkened-bg); color: var(--body-quiet-color); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
+td, th { border-bottom-color: var(--hairline-color); padding: 10px 12px; }
+#result_list tbody tr:hover { background: var(--darkened-bg); }
+
+/* Forms */
+input[type=text], input[type=password], input[type=email], input[type=url], input[type=number],
+input[type=tel], input[type=search], textarea, select, .vTextField {
+  border: 1px solid var(--border-color); border-radius: 10px; padding: 7px 10px;
+  background: var(--erp-surface); color: var(--body-fg); transition: border-color .15s, box-shadow .15s;
+}
+input:focus, textarea:focus, select:focus { border-color: var(--primary) !important; box-shadow: 0 0 0 4px rgb(99 102 241 / 0.15); outline: none; }
+
+/* Buttons */
+.button, input[type=submit], input[type=button], .submit-row input, a.button {
+  border-radius: 10px; padding: 9px 16px; font-weight: 600; transition: background .15s, transform .1s;
+}
+.button.default, input[type=submit].default, .submit-row input.default {
+  background: linear-gradient(135deg, #6366f1, #7c3aed); box-shadow: 0 8px 24px -8px rgb(99 102 241 / 0.55);
+}
+.button:active, input[type=submit]:active { transform: scale(0.98); }
+.submit-row { background: var(--erp-surface); border: 1px solid var(--hairline-color); border-radius: var(--erp-radius); padding: 14px 16px; }
+.submit-row a.deletelink { border-radius: 10px; padding: 9px 16px; }
+.object-tools a:link, .object-tools a:visited { border-radius: 999px; padding: 6px 14px; font-weight: 600; }
+.object-tools a.addlink { background: linear-gradient(135deg, #6366f1, #7c3aed); }
+
+/* Changelist */
+#changelist-filter { border-radius: var(--erp-radius); border: 1px solid var(--hairline-color); overflow: hidden; background: var(--erp-surface); }
+#changelist-filter h2 { background: var(--darkened-bg); color: var(--body-medium-color); }
+#toolbar { background: transparent; border: 0; padding: 0 0 12px; }
+#changelist #toolbar form input[type="text"] { min-width: 260px; }
+.paginator { border-top-color: var(--hairline-color); }
+
+/* Messages */
+ul.messagelist li { border-radius: 12px; margin: 0 32px 10px; font-weight: 500; color: var(--body-fg); }
+.errornote { border-radius: 12px; }
+
+/* Sidebar nav */
+#nav-sidebar { border-right-color: var(--hairline-color); }
+#nav-sidebar .current-model { background: var(--selected-bg); }
+#nav-sidebar th a { font-weight: 500; }
+
+/* Login page */
+.login #container { border-radius: 18px; border: 1px solid var(--hairline-color); box-shadow: 0 12px 32px -12px rgb(16 24 40 / 0.18); overflow: hidden; background: var(--erp-surface); }
+.login #header { padding: 18px 24px; }

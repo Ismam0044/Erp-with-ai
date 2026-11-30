@@ -8,7 +8,7 @@ from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from core.utils import accessible_warehouses, resolve_warehouse
+from core.utils import accessible_warehouses, date_param, resolve_warehouse
 
 from .models import CashBookEntry
 
@@ -19,8 +19,8 @@ def cash_book(request):
     warehouses = accessible_warehouses(request.user)
     warehouse_id = request.GET.get("warehouse_id")
     today = timezone.localdate()
-    date_from = request.GET.get("date_from") or (today - timedelta(days=30)).isoformat()
-    date_to = request.GET.get("date_to") or today.isoformat()
+    date_from = date_param(request, "date_from", today - timedelta(days=30)).isoformat()
+    date_to = date_param(request, "date_to", today).isoformat()
 
     entries = CashBookEntry.objects.filter(
         date__gte=date_from, date__lte=date_to, warehouse__in=warehouses

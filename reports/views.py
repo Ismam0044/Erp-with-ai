@@ -3,7 +3,7 @@ from django.db.models import F, Sum
 from django.shortcuts import render
 from django.utils import timezone
 
-from core.utils import accessible_warehouses, resolve_warehouse
+from core.utils import accessible_warehouses, date_param, resolve_warehouse
 from inventory.models import Stock
 from parties.models import Party
 from sales.models import SalesInvoice
@@ -59,7 +59,7 @@ def dues(request):
 def daily_sales(request):
     warehouses = accessible_warehouses(request.user)
     warehouse_id = request.GET.get("warehouse_id")
-    the_date = request.GET.get("date") or timezone.localdate().isoformat()
+    the_date = date_param(request, "date", timezone.localdate()).isoformat()
 
     invoices = SalesInvoice.objects.filter(date=the_date, warehouse__in=warehouses).select_related("warehouse", "party")
     selected = resolve_warehouse(warehouses, warehouse_id)

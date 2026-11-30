@@ -309,13 +309,70 @@
 #nav-progress.is-loading { opacity: 1; width: 85%; transition: width 8s cubic-bezier(0.1, 0.7, 0.2, 1), opacity 0.1s; }
 #nav-progress.is-done { opacity: 0; width: 100%; transition: width 0.2s ease-out, opacity 0.3s 0.15s; }
 
+/* Item grid: skeleton tiles before the first search, dimmed while searching. */
+.skeleton-tile { @apply flex flex-col rounded-2xl border border-line bg-surface p-3.5 shadow-card; }
+.skel {
+  @apply rounded-md bg-surface-3;
+  background-image: linear-gradient(90deg, transparent 0%, rgb(255 255 255 / 0.55) 50%, transparent 100%);
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  animation: shimmer 1.3s linear infinite;
+}
+.dark .skel { background-image: linear-gradient(90deg, transparent 0%, rgb(255 255 255 / 0.05) 50%, transparent 100%); }
+@keyframes shimmer { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+#item-grid { transition: opacity 0.15s; }
+#item-grid.is-loading { opacity: 0.55; }
+
+/* Add-to-cart feedback: the new/updated cart line glows, counters bump. */
+.cart-line.flash { animation: line-flash 1s ease-out; }
+@keyframes line-flash {
+  from { background-color: rgb(99 102 241 / 0.16); }
+  to { background-color: transparent; }
+}
+.bump { animation: bump 0.35s cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes bump { 40% { transform: scale(1.2); } }
+.item-tile.tile-added { @apply border-brand-500 ring-4 ring-brand-500/15; }
+
+/* Phones: floating cart summary bar on POS / purchase / transfer. */
+.mobile-cart-bar {
+  position: fixed; left: 0.75rem; right: 0.75rem; z-index: 30;
+  bottom: calc(0.75rem + env(safe-area-inset-bottom));
+  transition: transform 0.3s cubic-bezier(0.21, 1.02, 0.73, 1), opacity 0.2s;
+}
+.mobile-cart-bar.is-hidden { transform: translateY(calc(100% + 2rem)); opacity: 0; pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .skel, .cart-line.flash, .bump { animation: none; }
+  .mobile-cart-bar, #item-grid { transition: none; }
+}
+
 /* htmx loading indicators */
 .htmx-indicator { opacity: 0; transition: opacity 0.2s; }
 .htmx-request .htmx-indicator, .htmx-request.htmx-indicator { opacity: 1; }
 
 /* Printing an invoice: just the document. */
+.thermal-slip { display: none; }
+@page thermal { size: 80mm auto; margin: 3mm; }
 @media print {
   @page { margin: 12mm; }
   body { background: #fff !important; }
   .print-plain { box-shadow: none !important; border: 0 !important; }
+
+  /* "Print receipt": an 80mm slip in monospace for thermal printers. */
+  html.print-thermal main { padding: 0 !important; }
+  html.print-thermal main > div { animation: none !important; }
+  html.print-thermal .a4-sheet { display: none !important; }
+  html.print-thermal .thermal-slip {
+    display: block !important;
+    page: thermal;
+    width: 74mm;
+    color: #000;
+    font: 11px/1.35 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  .thermal-slip .ts-row { display: flex; justify-content: space-between; gap: 6px; }
+  .thermal-slip .ts-row > :last-child { text-align: right; white-space: nowrap; }
+  .thermal-slip .ts-center { text-align: center; }
+  .thermal-slip .ts-strong { font-weight: 700; }
+  .thermal-slip .ts-lg { font-size: 13px; }
+  .thermal-slip .ts-rule { border-top: 1px dashed #000; margin: 5px 0; }
 }

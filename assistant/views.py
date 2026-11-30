@@ -81,12 +81,44 @@ def scan_list(request):
     return render(request, "assistant/scan_list.html", {"receipts": receipts})
 
 
+MAX_RECEIPT_BYTES = 10 * 1024 * 1024
+RECEIPT_FORMATS = {"JPEG": "image/jpeg", "PNG": "image/png", "WEBP": "image/webp"}
+
+
+def _receipt_image_problem(upload):
+    """Why this upload can't be used as a receipt photo, or None if it's fine.
+
+    Checks the real file contents (not the browser-supplied name/type), so a
+    renamed PDF or script is rejected before it's stored or sent to Gemini.
+    """
+    from PIL import Image, UnidentifiedImageError
+
+    if upload.size > MAX_RECEIPT_BYTES:
+        return "That photo is too large. Please upload an image under 10 MB."
+    try:
+        with Image.open(upload) as img:
+            fmt = img.format
+            img.verify()
+    except (UnidentifiedImageError, OSError, SyntaxError, ValueError):
+        return "That file isn't a readable image. Please upload a JPG, PNG or WebP photo."
+    finally:
+        upload.seek(0)
+    if fmt not in RECEIPT_FORMATS:
+        return "Please upload a JPG, PNG or WebP photo."
+    upload.content_type = RECEIPT_FORMATS[fmt]
+    return None
+
+
 @area_required("assistant_scan")
 @require_POST
 def scan_upload(request):
     image = request.FILES.get("image")
     if not image:
         messages.error(request, "Choose an image to upload.")
+        return redirect("assistant:scan_list")
+    problem = _receipt_image_problem(image)
+    if problem:
+        messages.error(request, problem)
         return redirect("assistant:scan_list")
 
     receipt = ScannedReceipt.objects.create(image=image, uploaded_by=request.user)

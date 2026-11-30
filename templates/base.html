@@ -9,8 +9,9 @@
     <script>
         // Apply the saved/system theme before first paint to avoid a flash.
         (function () {
+            // Django admin shares this key and may store "auto".
             var saved = localStorage.getItem('theme');
-            var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+            var dark = saved && saved !== 'auto' ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
             if (dark) document.documentElement.classList.add('dark');
         })();
     </script>
@@ -46,11 +47,22 @@
             // Top progress bar: appears if a request takes longer than 120ms.
             var timer = null;
             function bar() { return document.getElementById('nav-progress'); }
-            document.addEventListener('htmx:beforeRequest', function () {
+            var addedItemId = null;
+            document.addEventListener('htmx:beforeRequest', function (event) {
+                var target = event.detail.target;
+                if (target && target.id === 'item-grid') target.classList.add('is-loading');
+                var tile = event.detail.elt.closest && event.detail.elt.closest('.item-tile');
+                if (tile) {
+                    addedItemId = tile.dataset.itemId;
+                    tile.classList.add('tile-added');
+                    setTimeout(function () { tile.classList.remove('tile-added'); }, 450);
+                }
                 clearTimeout(timer);
                 timer = setTimeout(function () { var b = bar(); if (b) b.className = 'is-loading'; }, 120);
             });
-            function done() {
+            function done(event) {
+                var grid = document.getElementById('item-grid');
+                if (grid) grid.classList.remove('is-loading');
                 clearTimeout(timer);
                 var b = bar();
                 if (b && b.className === 'is-loading') {
@@ -79,6 +91,17 @@
                 }
                 var close = t.closest('.toast-close');
                 if (close) hideToast(close.closest('.toast'));
+                var jump = t.closest('[data-scroll-to]');
+                if (jump) {
+                    var dest = document.querySelector(jump.dataset.scrollTo);
+                    if (dest) dest.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+                var printBtn = t.closest('[data-print]');
+                if (printBtn) {
+                    // "thermal" switches the print stylesheet to the 80mm slip.
+                    document.documentElement.classList.toggle('print-thermal', printBtn.dataset.print === 'thermal');
+                    window.print();
+                }
             });
             document.addEventListener('keydown', function (e) { if (e.key === 'Escape') openMenu(false); });
 
@@ -123,15 +146,66 @@
                     dueLine.classList.toggle('flex', due > 0.004);
                     document.getElementById('due-amount').textContent = fmt(due);
                 }
+                updateCartBar();
             }
+
+            // Phones: floating cart summary (count + total) that jumps to the cart.
+            var cartInView = false, cartObserver = null;
+            function updateCartBar() {
+                var bar = document.getElementById('mobile-cart-bar');
+                if (!bar) return;
+                var lines = document.querySelectorAll('#cart-items li').length;
+                bar.querySelector('[data-bar-count]').textContent = lines;
+                bar.querySelector('[data-bar-label]').textContent = lines + ' item' + (lines === 1 ? '' : 's');
+                var grand = document.querySelector('#cart-totals .grand span:last-child');
+                bar.querySelector('[data-bar-total]').textContent = grand ? grand.textContent : 'Ready to transfer';
+                bar.classList.toggle('is-hidden', lines === 0 || cartInView);
+            }
+            function watchCart() {
+                if (cartObserver) { cartObserver.disconnect(); cartObserver = null; }
+                cartInView = false;
+                var panel = document.getElementById('cart-panel');
+                if (!panel || !document.getElementById('mobile-cart-bar') || !window.IntersectionObserver) return;
+                cartObserver = new IntersectionObserver(function (entries) {
+                    cartInView = entries[0].isIntersecting;
+                    updateCartBar();
+                }, { threshold: 0.2 });
+                cartObserver.observe(panel);
+            }
+
+            // Item added from a tile: glow its cart line and bump the counters.
+            document.addEventListener('htmx:afterSettle', function (event) {
+                if (!addedItemId || !event.detail.target || event.detail.target.id !== 'cart-items') return;
+                var line = document.querySelector('#cart-items li[data-item-id="' + addedItemId + '"]');
+                addedItemId = null;
+                if (line) {
+                    line.classList.remove('flash'); void line.offsetWidth; line.classList.add('flash');
+                    if (line.scrollIntoView && line.closest('#cart-items').scrollHeight > line.closest('#cart-items').clientHeight) {
+                        line.scrollIntoView({ block: 'nearest' });
+                    }
+                }
+                ['cart-count', 'mobile-cart-bar'].forEach(function (id) {
+                    var el = document.getElementById(id);
+                    var target = id === 'mobile-cart-bar' && el ? el.querySelector('[data-bar-count]') : el;
+                    if (target) { target.classList.remove('bump'); void target.offsetWidth; target.classList.add('bump'); }
+                });
+            });
             document.addEventListener('input', function (e) {
                 if (e.target.id === 'id-paid-amount') e.target.dataset.edited = 'true';
                 if (e.target.id === 'discount-input' || e.target.id === 'id-paid-amount') recomputeCart();
             });
 
-            function onPage() { initToasts(); recomputeCart(); }
-            document.addEventListener('DOMContentLoaded', onPage);
+            function onPage() { initToasts(); recomputeCart(); updateCartBar(); }
+            document.addEventListener('DOMContentLoaded', function () { watchCart(); onPage(); });
             document.addEventListener('htmx:afterSettle', onPage);
+            // Boosted navigation replaces <body>: re-attach the cart observer.
+            document.addEventListener('htmx:afterSettle', function (event) {
+                if (event.detail.boosted || event.detail.target === document.body) watchCart();
+            });
+            document.addEventListener('htmx:historyRestore', function () { watchCart(); onPage(); });
+            window.addEventListener('afterprint', function () {
+                document.documentElement.classList.remove('print-thermal');
+            });
         })();
     </script>
     {% block extra_head %}{% endblock %}

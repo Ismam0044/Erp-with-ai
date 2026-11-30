@@ -2,7 +2,7 @@
 {% block title %}Purchase entry · A2i ERP{% endblock %}
 {% block page_title %}Purchase entry{% endblock %}
 {% block content %}
-<div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_400px]">
+<div class="grid grid-cols-1 items-start gap-6 pb-24 lg:grid-cols-[1fr_400px] lg:pb-0">
     <!-- Catalogue -->
     <section class="min-w-0">
         <div class="card flex flex-col gap-3 p-3 sm:flex-row">
@@ -29,13 +29,14 @@
             </div>
         </div>
         <div id="item-grid" class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
-            {% include "purchase/_item_grid.html" with items=None %}
+            {% include "partials/tile_skeleton.html" %}
         </div>
     </section>
 
     <!-- Cart -->
-    <aside id="cart-panel" class="lg:sticky lg:top-22">
+    <aside id="cart-panel" class="scroll-mt-20 lg:sticky lg:top-22">
         {% include "purchase/_cart_panel.html" %}
     </aside>
 </div>
+{% include "partials/mobile_cart_bar.html" with action="Review" bar_icon="truck" %}
 {% endblock %}
