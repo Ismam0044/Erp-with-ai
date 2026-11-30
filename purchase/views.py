@@ -1,12 +1,18 @@
 from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
-from core.permissions import area_required, check_warehouse_access
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from core.cart import SessionCart
-from core.utils import accessible_warehouses, item_by_code, resolve_warehouse, scan_not_found, scanned_trigger
+from core.permissions import area_required, check_warehouse_access
+from core.utils import (
+    accessible_warehouses,
+    item_by_code,
+    resolve_warehouse,
+    scan_not_found,
+    scanned_trigger,
+)
 from inventory.models import Item
 from parties.models import Party
 

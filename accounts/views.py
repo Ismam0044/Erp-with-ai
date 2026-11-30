@@ -2,17 +2,16 @@ from datetime import timedelta
 from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
-from core.permissions import area_required
 from django.db.models import Q, Sum
 from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from core.export import xlsx_response
+from core.permissions import area_required
 from core.utils import accessible_warehouses, date_param, resolve_warehouse
 
 from .models import CashBookEntry
-
 
 
 @area_required("accounts")

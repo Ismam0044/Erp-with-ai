@@ -2,10 +2,10 @@ import json
 from datetime import timedelta
 from decimal import Decimal
 
+import httpx
 from django.conf import settings
 from django.db.models import F, Q, Sum
 from django.utils import timezone
-import httpx
 from google import genai
 from google.genai import errors as genai_errors
 from google.genai import types

@@ -1,6 +1,16 @@
 from django.contrib import admin
 
-from .models import Item, ItemGroup, Stock, StockAdjustment, StockTransfer, StockTransferItem, Unit
+from core.admin_utils import ReadOnlyAdmin
+
+from .models import (
+    Item,
+    ItemGroup,
+    Stock,
+    StockAdjustment,
+    StockTransfer,
+    StockTransferItem,
+    Unit,
+)
 
 
 @admin.register(Unit)
@@ -41,18 +51,7 @@ class StockTransferAdmin(admin.ModelAdmin):
 
 
 @admin.register(StockAdjustment)
-class StockAdjustmentAdmin(admin.ModelAdmin):
-    """Adjustments change stock; they're made only through the app's Stock Adjustment page."""
-
+class StockAdjustmentAdmin(ReadOnlyAdmin):
     list_display = ("date", "item", "warehouse", "quantity_before", "quantity_after", "reason", "created_by")
     list_filter = ("warehouse", "reason", "date")
     search_fields = ("item__name", "note")
-
-    def has_add_permission(self, request):
-        return False
-
-    def has_change_permission(self, request, obj=None):
-        return False
-
-    def has_delete_permission(self, request, obj=None):
-        return False

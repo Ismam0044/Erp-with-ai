@@ -1,5 +1,7 @@
 from django.contrib import admin
 
+from core.admin_utils import ReadOnlyAdmin
+
 from .models import SalesInvoice, SalesInvoiceItem, SalesReturn, SalesReturnItem
 
 
@@ -14,19 +16,6 @@ class SalesInvoiceAdmin(admin.ModelAdmin):
     list_filter = ("warehouse", "payment_type", "status", "date")
     search_fields = ("invoice_no", "party__name")
     inlines = [SalesInvoiceItemInline]
-
-
-class ReadOnlyAdmin(admin.ModelAdmin):
-    """Returns move stock and money; they're created only through the app."""
-
-    def has_add_permission(self, request):
-        return False
-
-    def has_change_permission(self, request, obj=None):
-        return False
-
-    def has_delete_permission(self, request, obj=None):
-        return False
 
 
 class SalesReturnItemInline(admin.TabularInline):

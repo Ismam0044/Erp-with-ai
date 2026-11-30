@@ -13,7 +13,14 @@ from core.cart import SessionCart
 from core.export import xlsx_response
 from core.models import Warehouse
 from core.permissions import area_required, check_warehouse_access
-from core.utils import accessible_warehouses, fmt_qty, item_by_code, resolve_warehouse, scan_not_found, scanned_trigger
+from core.utils import (
+    accessible_warehouses,
+    fmt_qty,
+    item_by_code,
+    resolve_warehouse,
+    scan_not_found,
+    scanned_trigger,
+)
 
 from .forms import ItemForm, StockAdjustmentForm
 from .models import Item, ItemGroup, Stock, StockAdjustment

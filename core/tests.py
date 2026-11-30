@@ -13,7 +13,6 @@ from parties.models import LedgerEntry, Party
 from purchase.models import PurchaseInvoice
 from sales.models import SalesInvoice
 
-
 # Tests run with DEBUG=False, where the manifest static storage needs a
 # collectstatic run first; plain storage avoids that for rendering pages.
 TEST_STORAGES = {

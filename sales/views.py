@@ -1,6 +1,5 @@
-from decimal import Decimal, InvalidOperation
-
 from datetime import timedelta
+from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
 from django.core.paginator import Paginator
@@ -13,13 +12,23 @@ from core.cart import SessionCart
 from core.export import xlsx_response
 from core.permissions import area_required, check_warehouse_access, user_can
 from core.utils import (
-    accessible_warehouses, date_param, item_by_code, resolve_warehouse, scan_not_found, scanned_trigger,
+    accessible_warehouses,
+    date_param,
+    item_by_code,
+    resolve_warehouse,
+    scan_not_found,
+    scanned_trigger,
 )
 from inventory.models import Item, Stock
 from parties.models import Party
 
 from .models import SalesInvoice, SalesReturn
-from .services import InsufficientStockError, complete_return, complete_sale, returnable_lines
+from .services import (
+    InsufficientStockError,
+    complete_return,
+    complete_sale,
+    returnable_lines,
+)
 
 CART_SESSION_KEY = "sales_cart"
 
