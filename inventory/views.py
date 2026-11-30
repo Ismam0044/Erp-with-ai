@@ -219,6 +219,34 @@ def item_edit(request, pk):
     return _item_form_page(request, form, item)
 
 
+@area_required("inventory")
+def item_import(request):
+    from .importing import COLUMNS, EXAMPLE_ROWS, ImportProblem, import_items, read_rows
+
+    warehouses = accessible_warehouses(request.user)
+    if request.GET.get("template"):
+        return xlsx_response("items-import-template", "Items", COLUMNS, EXAMPLE_ROWS, money_columns=[4, 5])
+
+    errors = []
+    if request.method == "POST":
+        upload = request.FILES.get("file")
+        warehouse = resolve_warehouse(warehouses, request.POST.get("warehouse"))
+        if not upload:
+            errors = ["Choose the Excel file to import."]
+        elif upload.size > 5 * 1024 * 1024:
+            errors = ["That file is over 5 MB. Split it into smaller files."]
+        else:
+            try:
+                rows = read_rows(upload)
+                created, updated = import_items(rows, warehouse=warehouse, user=request.user)
+            except ImportProblem as exc:
+                errors = exc.errors
+            else:
+                messages.success(request, f"Import done: {created} new item{'s' if created != 1 else ''}, {updated} updated.")
+                return redirect("inventory:item_list")
+    return render(request, "inventory/item_import.html", {"warehouses": warehouses, "errors": errors})
+
+
 # ---------------------------------------------------------------- stock adjustments
 
 @area_required("inventory")

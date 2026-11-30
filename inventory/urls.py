@@ -15,6 +15,7 @@ urlpatterns = [
     path("transfer/checkout/", views.checkout, name="checkout"),
     path("items/", views.item_list, name="item_list"),
     path("items/new/", views.item_create, name="item_create"),
+    path("items/import/", views.item_import, name="item_import"),
     path("items/<int:pk>/", views.item_edit, name="item_edit"),
     path("adjustments/", views.adjustments, name="adjustments"),
     path("adjustments/stock-level/", views.stock_level, name="stock_level"),

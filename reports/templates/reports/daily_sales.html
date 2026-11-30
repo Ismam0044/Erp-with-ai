@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Daily sales · A2i ERP{% endblock %}
+{% block title %}Daily sales · {{ store.name }}{% endblock %}
 {% block page_title %}Daily sales register{% endblock %}
 {% block content %}
 <a href="{% url 'reports:index' %}" class="btn-ghost btn-sm -ml-3 mb-4 print:hidden">{% icon "arrow-left" "size-4" %} Reports</a>

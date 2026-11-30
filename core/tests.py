@@ -619,3 +619,97 @@ class UxPolishTests(BaseERPTest):
         self.assertIn('class="kbd-hint">F9', html)
         self.assertIn('data-s="/sales/"', html)
         self.assertNotIn('data-r=', html)  # cashier can't open reports
+
+
+class StoreReadinessTests(FeatureTestBase):
+    def buy(self, qty, cost, discount="0"):
+        self.login(self.keeper)
+        session = self.client.session
+        session["purchase_warehouse_id"] = self.wh_a.id
+        session["purchase_cart"] = {str(self.item.id): {"name": "Rice", "unit": "pc", "quantity": qty, "unit_price": cost}}
+        session.save()
+        self.client.post(reverse("purchase:checkout"), {
+            "supplier_id": self.supplier.id, "paid_amount": "0", "discount": discount, "payment_mode": "CASH",
+        })
+        self.item.refresh_from_db()
+
+    def test_purchase_moves_cost_to_weighted_average(self):
+        # 200 on hand (100 + 100) at 50; buy 200 at 80 -> (200*50 + 200*80) / 400 = 65
+        self.buy("200", "80")
+        self.assertEqual(self.item.cost_price, Decimal("65.00"))
+
+    def test_purchase_discount_lowers_cost(self):
+        # 200 at 50 on hand; buy 200 at 80 with 20% off (3200 of 16000) -> unit 64 -> avg 57
+        self.buy("200", "80", discount="3200")
+        self.assertEqual(self.item.cost_price, Decimal("57.00"))
+
+    def test_store_settings_owner_only_and_on_receipt(self):
+        self.login(self.manager)
+        self.assertEqual(self.client.get(reverse("store_settings")).status_code, 403)
+        self.login(self.owner)
+        self.client.post(reverse("store_settings"), {
+            "name": "Karim Supershop", "address": "Mirpur 10, Dhaka", "phone": "01700000000",
+            "receipt_footer": "Come again!",
+        })
+        invoice = self.sell()
+        html = self.client.get(reverse("sales:receipt", args=[invoice.pk])).content.decode()
+        for text in ["Karim Supershop", "Mirpur 10, Dhaka", "01700000000", "Come again!"]:
+            self.assertIn(text, html)
+        self.assertIn("<title>Dashboard · Karim Supershop</title>", self.client.get(reverse("dashboard")).content.decode())
+
+
+class ItemImportTests(FeatureTestBase):
+    def sheet(self, rows, headers=None):
+        from io import BytesIO
+
+        from openpyxl import Workbook
+
+        wb = Workbook()
+        ws = wb.active
+        ws.append(headers or ["Name", "Code / barcode", "Group", "Unit", "Cost price", "Sale price", "Reorder at", "Opening stock"])
+        for r in rows:
+            ws.append(r)
+        buf = BytesIO()
+        wb.save(buf)
+        buf.seek(0)
+        buf.name = "items.xlsx"
+        return buf
+
+    def upload(self, buf):
+        self.login(self.keeper)
+        return self.client.post(reverse("inventory:item_import"), {"file": buf, "warehouse": self.wh_a.id}, follow=True)
+
+    def test_template_download(self):
+        self.login(self.keeper)
+        resp = self.client.get(reverse("inventory:item_import"), {"template": 1})
+        self.assertTrue(resp.content.startswith(b"PK"))
+
+    def test_import_creates_and_updates(self):
+        self.item.code = "RICE5"
+        self.item.save()
+        resp = self.upload(self.sheet([
+            ["Rice 5kg", "RICE5", "General", "pc", 52, 62, 10, 999],      # existing -> updated, stock untouched
+            ["Sugar 1kg", 8941000000017, "Grocery", "kg", 100, 120, 5, 30],  # new, numeric barcode
+        ]))
+        self.assertContains(resp, "1 new item, 1 updated")
+        self.item.refresh_from_db()
+        self.assertEqual((self.item.name, self.item.sale_price), ("Rice 5kg", Decimal("62")))
+        self.assertEqual(self.stock_a(), 100)
+        sugar = Item.objects.get(code="8941000000017")
+        self.assertEqual(Stock.objects.get(item=sugar, warehouse=self.wh_a).quantity, 30)
+
+    def test_bad_rows_import_nothing(self):
+        resp = self.upload(self.sheet([
+            ["Good item", "", "G", "pc", 1, 2, 0, 0],
+            ["", "", "G", "pc", 1, 2, 0, 0],
+            ["Bad price", "", "G", "pc", 1, "abc", 0, 0],
+        ]))
+        self.assertContains(resp, "Nothing was imported")
+        self.assertContains(resp, "Row 3: Name is missing")
+        self.assertContains(resp, "isn&#x27;t a number")
+        self.assertFalse(Item.objects.filter(name="Good item").exists())
+
+    def test_not_an_excel_file(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        resp = self.upload(SimpleUploadedFile("items.xlsx", b"not a workbook"))
+        self.assertContains(resp, "isn&#x27;t an Excel")

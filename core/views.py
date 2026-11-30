@@ -3,7 +3,8 @@ from decimal import Decimal
 
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, F, Sum
-from django.shortcuts import render
+from django.contrib import messages
+from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
 
@@ -11,7 +12,9 @@ from inventory.models import Item, Stock
 from parties.models import Party
 from sales.models import SalesInvoice, SalesReturn
 
-from .permissions import user_can
+from .forms import StoreProfileForm
+from .models import StoreProfile
+from .permissions import area_required, user_can
 from .utils import accessible_warehouses
 
 CHART_DAYS = 14
@@ -67,8 +70,11 @@ def _setup_steps(user, invoices):
     if not (user_can(user, "inventory") or user_can(user, "parties")):
         return None
     steps = [
-        {"title": "Add your items", "text": "Names, prices and barcodes, with opening stock.",
-         "done": Item.objects.exists(), "url": reverse("inventory:item_create") if user_can(user, "inventory") else None},
+        {"title": "Set up your store", "text": "Name, address and phone for your receipts.",
+         "done": StoreProfile.load().name != "My Store",
+         "url": reverse("store_settings") if user_can(user, "settings") else None},
+        {"title": "Add your items", "text": "Type them in, or import your list from Excel.",
+         "done": Item.objects.exists(), "url": reverse("inventory:item_import") if user_can(user, "inventory") else None},
         {"title": "Add customers & suppliers", "text": "So you can sell on credit and track dues.",
          "done": Party.objects.exists(), "url": reverse("parties:list") if user_can(user, "parties") else None},
         {"title": "Make your first sale", "text": "Search or scan items in the POS, then press F9.",
@@ -117,3 +123,13 @@ def dashboard(request):
         "recent_sales": invoices.select_related("party", "warehouse").order_by("-created_at")[:6],
     }
     return render(request, "dashboard.html", context)
+
+
+@area_required("settings")
+def store_settings(request):
+    form = StoreProfileForm(request.POST or None, instance=StoreProfile.load())
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Store details saved. They now appear on every receipt.")
+        return redirect("store_settings")
+    return render(request, "store_settings.html", {"form": form})

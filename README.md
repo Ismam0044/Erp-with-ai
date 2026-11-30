@@ -86,6 +86,28 @@ A Django-based ERP for a multi-warehouse supershop: inventory, sales/POS, purcha
 
 Tests: `docker compose exec web python manage.py test core`.
 
+## Going live in your store
+
+1. **Deploy** (see "Production deployment" above). In Render, choose the
+   **Singapore** region and create the Neon database in Singapore too: pages
+   load faster from Bangladesh.
+2. **Create the owner login**: Render → your service → **Shell**, then run
+   `python manage.py createsuperuser`.
+3. **Log in** and follow the **Getting started** card on the dashboard:
+   - **Store Settings**: shop name, address, phone, BIN, receipt message.
+   - **Branches**: Store Settings → *Manage branches* (one per shop/godown).
+   - **Items**: Items → **Import** → download the template, fill in your
+     products (with opening stock), upload.
+   - **Customers & suppliers**: Parties & Ledger (opening dues can be entered).
+   - **Staff**: Store Settings → *Manage staff*. Give each person a role
+     (Manager, Cashier, Stock keeper) and the branches they work in.
+4. **Hardware**: any USB barcode scanner (it types like a keyboard) and any
+   80mm thermal receipt printer installed in Windows. Print with **Print
+   receipt** and set the printer's paper to 80mm, margins none.
+5. **Daily routine**: sell from **Sales / POS** (F2 search/scan, F9 complete),
+   take returns from the invoice, record expenses in the **Cash Book**, check
+   **Reports → Profit & loss** and **Daily sales** at closing.
+
 ## Hosting notes
 
 - Render's free plan sleeps after 15 minutes idle (the next visit takes
@@ -94,3 +116,5 @@ Tests: `docker compose exec web python manage.py test core`.
   wipes on every deploy. Attach a Render Disk mounted at `/app/media`, or move
   media to cloud storage, to keep them.
 - Keep the Neon database in the same region as the Render service.
+- Backups: Neon keeps point-in-time history (restore from the Neon console).
+  For your own copy, download the Excel exports (items, sales, dues) regularly.

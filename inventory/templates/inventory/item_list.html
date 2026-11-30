@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Items · A2i ERP{% endblock %}
+{% block title %}Items · {{ store.name }}{% endblock %}
 {% block page_title %}Items{% endblock %}
 {% block content %}
 <div class="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
@@ -8,7 +8,8 @@
         <p class="mt-0.5 text-sm text-ink-3">Your product catalogue: prices, codes and stock on hand.</p>
     </div>
     <div class="flex flex-wrap gap-2">
-        <a href="?{{ request.GET.urlencode }}&export=xlsx" hx-boost="false" class="btn-secondary">{% icon "file-spreadsheet" "size-4" %} Excel</a>
+        <a href="?{{ request.GET.urlencode }}&export=xlsx" hx-boost="false" class="btn-secondary">{% icon "file-spreadsheet" "size-4" %} Export</a>
+        <a href="{% url 'inventory:item_import' %}" class="btn-secondary">{% icon "file-spreadsheet" "size-4" %} Import</a>
         <a href="{% url 'inventory:adjustments' %}" class="btn-secondary">{% icon "sliders-horizontal" "size-4" %} Adjust stock</a>
         <a href="{% url 'inventory:item_create' %}" class="btn-primary">{% icon "package-plus" "size-4" %} New item</a>
     </div>

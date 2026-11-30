@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Dashboard · A2i ERP{% endblock %}
+{% block title %}Dashboard · {{ store.name }}{% endblock %}
 {% block page_title %}Dashboard{% endblock %}
 {% block content %}
 {% now "G" as hour %}
@@ -30,7 +30,7 @@
         </div>
         <button type="button" class="btn-ghost btn-sm" data-dismiss-onboarding>Hide</button>
     </div>
-    <ol class="grid divide-y divide-line sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+    <ol class="grid divide-y divide-line sm:grid-cols-2 sm:divide-x sm:divide-y-0 xl:grid-cols-4">
         {% for step in setup.steps %}
         <li class="flex gap-3 p-5">
             <span class="grid size-7 shrink-0 place-items-center rounded-full text-xs font-bold {% if step.done %}bg-emerald-500/10 text-emerald-600 dark:text-emerald-400{% else %}bg-surface-3 text-ink-2{% endif %}">

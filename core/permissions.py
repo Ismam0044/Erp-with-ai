@@ -16,6 +16,8 @@ AREA_ROLES = {
     "parties": (MANAGER, CASHIER),
     # Taking goods back pays money out, so only managers can do it.
     "returns": (MANAGER,),
+    # Store details and staff: owner only (owners pass every check).
+    "settings": (),
     "accounts": (MANAGER,),
     "reports": (MANAGER,),
     # The chat can read every sales/dues/cash figure, so it's manager-level.
@@ -62,3 +64,15 @@ def nav_permissions(request):
     if user is None or not user.is_authenticated:
         return {"can": {}}
     return {"can": {area: user_can(user, area) for area in AREA_ROLES}}
+
+
+def store_profile(request):
+    """Template context processor: `store` (name, address... for receipts and the sidebar)."""
+    from core.models import StoreProfile
+
+    if not hasattr(request, "_store_profile"):
+        try:
+            request._store_profile = StoreProfile.load()
+        except Exception:  # noqa: BLE001 - e.g. before migrations have run
+            request._store_profile = StoreProfile(name="My Store")
+    return {"store": request._store_profile}

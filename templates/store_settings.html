@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Store settings · {{ store.name }}{% endblock %}
+{% block page_title %}Store settings{% endblock %}
+{% block content %}
+<div class="mx-auto grid max-w-5xl grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_320px]">
+    <form method="post" class="card overflow-hidden" novalidate>
+        {% csrf_token %}
+        <div class="card-header bg-surface-2/60">
+            <div>
+                <h2 class="card-title">{% icon "store" "size-4 text-brand-500" %} Your store</h2>
+                <p class="mt-0.5 text-xs text-ink-3">Shown in the menu and printed on every receipt.</p>
+            </div>
+        </div>
+        <div class="grid gap-4 p-5 sm:grid-cols-2">
+            <div class="sm:col-span-2">{% include "partials/field.html" with f=form.name %}</div>
+            <div class="sm:col-span-2">{% include "partials/field.html" with f=form.tagline %}</div>
+            <div class="sm:col-span-2">{% include "partials/field.html" with f=form.address %}</div>
+            {% include "partials/field.html" with f=form.phone %}
+            {% include "partials/field.html" with f=form.email %}
+            {% include "partials/field.html" with f=form.tax_id %}
+            {% include "partials/field.html" with f=form.receipt_footer %}
+        </div>
+        <div class="flex justify-end border-t border-line bg-surface-2/40 p-5">
+            <button type="submit" class="btn-primary">{% icon "circle-check" "size-4" %} Save</button>
+        </div>
+    </form>
+
+    <aside class="space-y-4">
+        <div class="card p-5">
+            <div class="eyebrow mb-3">Receipt preview</div>
+            <div class="rounded-xl border border-dashed border-line-strong bg-white p-4 font-mono text-[11px] leading-snug text-slate-900">
+                <div class="text-center text-[13px] font-bold">{{ store.name }}</div>
+                {% if store.tagline %}<div class="text-center">{{ store.tagline }}</div>{% endif %}
+                {% if store.address %}<div class="text-center">{{ store.address }}</div>{% endif %}
+                {% if store.phone %}<div class="text-center">Phone: {{ store.phone }}</div>{% endif %}
+                {% if store.tax_id %}<div class="text-center">BIN: {{ store.tax_id }}</div>{% endif %}
+                <div class="my-2 border-t border-dashed border-slate-400"></div>
+                <div class="flex justify-between"><span>Rice 5kg</span><span>450.00</span></div>
+                <div class="flex justify-between font-bold"><span>TOTAL (BDT)</span><span>450.00</span></div>
+                <div class="my-2 border-t border-dashed border-slate-400"></div>
+                <div class="text-center">{{ store.receipt_footer }}</div>
+            </div>
+        </div>
+        <div class="card space-y-2 p-5 text-[13px]">
+            <div class="eyebrow mb-1">Staff &amp; branches</div>
+            <p class="text-ink-3">Add staff logins, set their role (Manager, Cashier, Stock keeper) and which branches they work in.</p>
+            <a href="/admin/core/user/" hx-boost="false" class="btn-secondary btn-sm">{% icon "users" "size-3.5" %} Manage staff</a>
+            <a href="/admin/core/warehouse/" hx-boost="false" class="btn-secondary btn-sm">{% icon "warehouse" "size-3.5" %} Manage branches</a>
+        </div>
+    </aside>
+</div>
+{% endblock %}

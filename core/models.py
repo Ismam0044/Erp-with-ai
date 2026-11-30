@@ -45,3 +45,31 @@ class User(AbstractUser):
 
     def __str__(self):
         return f"{self.username} ({self.get_role_display()})"
+
+
+class StoreProfile(models.Model):
+    """The shop's own details, printed on receipts. There is only ever one row."""
+
+    name = models.CharField(max_length=100, default="My Store")
+    tagline = models.CharField(max_length=150, blank=True, help_text="e.g. Your neighbourhood supershop")
+    address = models.CharField(max_length=255, blank=True)
+    phone = models.CharField(max_length=50, blank=True)
+    email = models.EmailField(blank=True)
+    tax_id = models.CharField("BIN / VAT no.", max_length=50, blank=True)
+    receipt_footer = models.CharField(max_length=200, default="Thank you for shopping with us!")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Store profile"
+
+    def __str__(self):
+        return self.name
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def load(cls):
+        obj, _ = cls.objects.get_or_create(pk=1)
+        return obj

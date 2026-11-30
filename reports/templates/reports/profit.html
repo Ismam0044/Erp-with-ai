@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Profit &amp; loss · A2i ERP{% endblock %}
+{% block title %}Profit &amp; loss · {{ store.name }}{% endblock %}
 {% block page_title %}Profit &amp; loss{% endblock %}
 {% block content %}
 <a href="{% url 'reports:index' %}" class="btn-ghost btn-sm -ml-3 mb-4 print:hidden">{% icon "arrow-left" "size-4" %} Reports</a>

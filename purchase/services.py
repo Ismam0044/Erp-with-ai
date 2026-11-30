@@ -1,4 +1,7 @@
+from decimal import ROUND_HALF_UP, Decimal
+
 from django.db import transaction
+from django.db.models import Sum
 from django.utils import timezone
 
 from accounts.models import CashBookEntry
@@ -8,6 +11,20 @@ from parties.models import LedgerEntry
 
 from .models import PurchaseInvoice, PurchaseInvoiceItem
 
+
+def update_average_cost(item, quantity, unit_cost):
+    """Move item.cost_price to the weighted average of stock on hand and this purchase.
+
+    Keeps profit right when supplier prices change: 10 on hand at 50 plus 10
+    bought at 60 gives a cost of 55. Stock below zero counts as zero.
+    """
+    on_hand = Stock.objects.filter(item=item).aggregate(q=Sum("quantity"))["q"] or Decimal("0")
+    on_hand = max(on_hand, Decimal("0"))
+    if on_hand + quantity <= 0:
+        return
+    average = (on_hand * item.cost_price + quantity * unit_cost) / (on_hand + quantity)
+    item.cost_price = average.quantize(Decimal("0.01"), ROUND_HALF_UP)
+    item.save(update_fields=["cost_price"])
 
 
 @transaction.atomic
@@ -37,8 +54,11 @@ def complete_purchase(*, warehouse, supplier, paid_amount, discount, cart, user,
         created_by=user,
     )
 
+    # Each line's real cost per unit after its share of the invoice discount.
+    factor = (total / subtotal) if subtotal else Decimal("1")
     for line in cart:
         item = Item.objects.select_for_update().get(pk=line["item_id"])
+        update_average_cost(item, line["quantity"], line["unit_price"] * factor)
         stock, _ = Stock.objects.select_for_update().get_or_create(item=item, warehouse=warehouse)
         stock.quantity += line["quantity"]
         stock.save()

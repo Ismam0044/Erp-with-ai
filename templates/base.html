@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block title %}A2i ERP{% endblock %}</title>
+    <title>{% block title %}{{ store.name }}{% endblock %}</title>
     <meta name="theme-color" content="#0b0e1f">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23818cf8'/%3E%3Cstop offset='1' stop-color='%237c3aed'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Ctext x='16' y='22.5' text-anchor='middle' font-family='Arial,sans-serif' font-weight='700' font-size='17' fill='white'%3EA%3C/text%3E%3C/svg%3E">
     <script>
@@ -346,8 +346,8 @@
                 {% icon "store" "size-[1.15rem]" %}
             </div>
             <div class="leading-tight">
-                <div class="font-display text-[15px] font-bold tracking-tight text-white">A2i ERP</div>
-                <div class="text-[11px] font-medium text-slate-500">Supershop suite</div>
+                <div class="max-w-40 truncate font-display text-[15px] font-bold tracking-tight text-white" title="{{ store.name }}">{{ store.name }}</div>
+                <div class="text-[11px] font-medium text-slate-500">A2i ERP</div>
             </div>
             <button type="button" id="sidebar-close" class="ml-auto grid size-8 place-items-center rounded-lg text-slate-400 hover:bg-white/5 hover:text-white lg:hidden" aria-label="Close menu">
                 {% icon "x" "size-4" %}
@@ -430,8 +430,15 @@
             {% endif %}
             {% endif %}
 
-            {% if user.is_staff %}
+            {% if can.settings or user.is_staff %}
             <div class="nav-section">System</div>
+            {% endif %}
+            {% if can.settings %}
+            <a href="{% url 'store_settings' %}" class="nav-link {% if url_name == 'store_settings' %}active{% endif %}">
+                {% icon "store" %} Store Settings
+            </a>
+            {% endif %}
+            {% if user.is_staff %}
             <a href="/admin/" class="nav-link" hx-boost="false">
                 {% icon "settings" %} Admin Panel
                 {% icon "arrow-up-right" "ml-auto size-3.5 opacity-50" %}

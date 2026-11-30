@@ -91,6 +91,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "core.permissions.nav_permissions",
+                "core.permissions.store_profile",
             ],
             # {% icon %} is available in every template without {% load %}.
             "builtins": ["core.templatetags.icons"],

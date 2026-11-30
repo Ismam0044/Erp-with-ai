@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Sign in · A2i ERP{% endblock %}
+{% block title %}Sign in · {{ store.name }}{% endblock %}
 {% block auth_content %}
 <div class="grid grid-cols-1 min-h-full lg:grid-cols-[1.05fr_1fr]">
 
@@ -13,7 +13,7 @@
             <div class="grid size-10 place-items-center rounded-xl bg-linear-to-br from-brand-400 via-brand-500 to-violet-600 shadow-glow ring-1 ring-white/20">
                 {% icon "store" "size-5" %}
             </div>
-            <span class="font-display text-lg font-bold tracking-tight">A2i ERP</span>
+            <span class="font-display text-lg font-bold tracking-tight">{{ store.name }}</span>
         </div>
 
         <div class="relative my-auto max-w-lg">
@@ -52,7 +52,7 @@
             </div>
         </div>
 
-        <div class="relative text-xs text-slate-500">© {% now "Y" %} A2i ERP</div>
+        <div class="relative text-xs text-slate-500">© {% now "Y" %} {{ store.name }} · A2i ERP</div>
     </section>
 
     <!-- Form -->
@@ -67,7 +67,7 @@
                 <div class="grid size-10 place-items-center rounded-xl bg-brand-600 text-white">
                     {% icon "store" "size-5" %}
                 </div>
-                <span class="font-display text-lg font-bold tracking-tight">A2i ERP</span>
+                <span class="font-display text-lg font-bold tracking-tight">{{ store.name }}</span>
             </div>
 
             <h1 class="font-display text-[28px] font-extrabold tracking-tight">Welcome back</h1>
