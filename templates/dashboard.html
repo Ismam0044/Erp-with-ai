@@ -37,7 +37,10 @@
                 {% if step.done %}{% icon "check" "size-4" %}{% else %}{{ forloop.counter }}{% endif %}
             </span>
             <div class="min-w-0">
-                <div class="text-[13px] font-semibold {% if step.done %}text-ink-3 line-through{% endif %}">{{ step.title }}</div>
+                <div class="flex flex-wrap items-center gap-2 text-[13px] font-semibold">
+                    {{ step.title }}
+                    {% if step.done %}<span class="badge-green">Done</span>{% endif %}
+                </div>
                 <div class="mt-0.5 text-xs text-ink-3">{{ step.text }}</div>
                 {% if not step.done and step.url %}<a href="{{ step.url }}" class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:underline dark:text-brand-400">Start {% icon "arrow-right" "size-3.5" %}</a>{% endif %}
             </div>
