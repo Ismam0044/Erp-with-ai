@@ -85,7 +85,7 @@
 </div>
 
 <!-- Chart + recent sales -->
-<div class="mt-6 grid gap-6 xl:grid-cols-[1.6fr_1fr]">
+<div class="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[1.6fr_1fr]">
     <section class="card">
         <div class="card-header">
             <div>
@@ -126,7 +126,7 @@
                     <div class="mt-2 flex gap-1.5 sm:gap-2" aria-hidden="true">
                         {% for bar in chart.bars %}
                         <div class="flex-1 text-center text-[10.5px] whitespace-nowrap {% if bar.is_today %}font-bold text-ink{% else %}text-ink-3{% endif %}">
-                            {% if bar.is_today %}Today{% elif bar.show_label %}{{ bar.date|date:"j M" }}{% endif %}
+                            {% if bar.is_today %}Today{% elif bar.show_label %}<span class="sm:hidden">{{ bar.date|date:"j" }}</span><span class="hidden sm:inline">{{ bar.date|date:"j M" }}</span>{% endif %}
                         </div>
                         {% endfor %}
                     </div>
@@ -175,7 +175,7 @@
 </div>
 
 <!-- Low stock + shortcuts -->
-<div class="mt-6 grid gap-6 xl:grid-cols-[1.6fr_1fr]">
+<div class="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[1.6fr_1fr]">
     <section class="card">
         <div class="card-header">
             <h3 class="card-title">{% icon "triangle-alert" "size-4 text-amber-500" %} Needs restocking</h3>

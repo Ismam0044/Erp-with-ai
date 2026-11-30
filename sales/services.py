@@ -2,6 +2,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from accounts.models import CashBookEntry
+from core.numbering import create_with_invoice_no
 from inventory.models import Item, Stock
 from parties.models import LedgerEntry
 
@@ -11,11 +12,6 @@ from .models import SalesInvoice, SalesInvoiceItem
 class InsufficientStockError(Exception):
     pass
 
-
-def generate_invoice_no(warehouse):
-    today = timezone.localdate()
-    count = SalesInvoice.objects.filter(date=today, warehouse=warehouse).count() + 1
-    return f"SI-{warehouse.id}-{today:%Y%m%d}-{count:04d}"
 
 
 @transaction.atomic
@@ -46,9 +42,8 @@ def complete_sale(*, warehouse, party, payment_type, paid_amount, discount, cart
             "Enter the amount kept, not the cash handed over."
         )
 
-    invoice = SalesInvoice.objects.create(
-        invoice_no=generate_invoice_no(warehouse),
-        warehouse=warehouse,
+    invoice = create_with_invoice_no(
+        SalesInvoice, "SI", warehouse,
         party=party,
         date=timezone.localdate(),
         payment_type=payment_type,

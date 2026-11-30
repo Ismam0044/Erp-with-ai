@@ -2,7 +2,7 @@
 {% block title %}Purchase entry · A2i ERP{% endblock %}
 {% block page_title %}Purchase entry{% endblock %}
 {% block content %}
-<div class="grid items-start gap-6 lg:grid-cols-[1fr_400px]">
+<div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_400px]">
     <!-- Catalogue -->
     <section class="min-w-0">
         <div class="card flex flex-col gap-3 p-3 sm:flex-row">
@@ -21,7 +21,7 @@
                 {% icon "search" %}
                 <input type="text" name="q" class="input" placeholder="Search by item name or code…" aria-label="Search item by name or code"
                        hx-get="{% url 'purchase:item_search' %}"
-                       hx-trigger="keyup changed delay:300ms, load"
+                       hx-trigger="input changed delay:250ms, search, load"
                        hx-target="#item-grid"
                        hx-indicator="#search-spinner"
                        autocomplete="off" autofocus>

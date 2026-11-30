@@ -2,7 +2,7 @@
 {% block title %}Stock transfer · A2i ERP{% endblock %}
 {% block page_title %}Stock transfer{% endblock %}
 {% block content %}
-<div class="grid items-start gap-6 lg:grid-cols-[1fr_400px]">
+<div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_400px]">
     <section class="min-w-0">
         <div class="card flex flex-col gap-3 p-3 sm:flex-row">
             <div class="relative sm:w-56">
@@ -21,7 +21,7 @@
                 {% icon "search" %}
                 <input type="text" name="q" class="input" placeholder="Search item to transfer…" aria-label="Search item to transfer"
                        hx-get="{% url 'inventory:item_search' %}"
-                       hx-trigger="keyup changed delay:300ms, load"
+                       hx-trigger="input changed delay:250ms, search, load"
                        hx-target="#item-grid"
                        autocomplete="off" autofocus>
             </div>

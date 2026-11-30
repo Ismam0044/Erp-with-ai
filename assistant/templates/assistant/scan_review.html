@@ -4,7 +4,7 @@
 {% block content %}
 <a href="{% url 'assistant:scan_list' %}" class="btn-ghost btn-sm -ml-3 mb-4">{% icon "arrow-left" "size-4" %} All scans</a>
 
-<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+<div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
     <!-- Image -->
     <section class="card overflow-hidden lg:sticky lg:top-22">
         <div class="card-header"><h3 class="card-title">{% icon "image" "size-4 text-ink-3" %} Original</h3>

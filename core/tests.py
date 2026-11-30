@@ -293,3 +293,64 @@ class PerformancePlumbingTests(BaseERPTest):
             self.assertNotIn("data-lucide", content, path)
             self.assertNotIn("unpkg.com", content, path)
             self.assertNotIn("fonts.googleapis.com", content, path)
+
+
+class InvoiceNumberingTests(BaseERPTest):
+    def _sale(self):
+        from sales.services import complete_sale
+
+        class Cart(list):
+            subtotal = Decimal("60")
+            def clear(self): pass
+        return complete_sale(warehouse=self.wh_a, party=None, payment_type="CASH", paid_amount=Decimal("60"),
+                             discount=Decimal("0"), cart=Cart([{"item_id": self.item.id, "quantity": Decimal(1), "unit_price": Decimal(60)}]),
+                             user=self.owner)
+
+    def test_numbers_keep_increasing_after_an_invoice_is_redated(self):
+        first, second = self._sale(), self._sale()
+        self.assertTrue(first.invoice_no.endswith("-0001") and second.invoice_no.endswith("-0002"))
+        # Re-dating (or deleting) the first used to make the count-based number repeat "-0002".
+        SalesInvoice.objects.filter(pk=first.pk).update(date="2020-01-01")
+        self.assertTrue(self._sale().invoice_no.endswith("-0003"))
+
+
+@override_settings(GEMINI_API_KEY="test-key")
+class AIResilienceTests(BaseERPTest):
+    def _client_raising(self, *failures):
+        from unittest import mock
+        calls = []
+
+        def generate_content(model, **kwargs):
+            calls.append(model)
+            outcome = failures[len(calls) - 1]
+            if isinstance(outcome, Exception):
+                raise outcome
+            return mock.Mock(text=outcome)
+        client = mock.Mock()
+        client.models.generate_content.side_effect = generate_content
+        return mock.patch("assistant.services._client", return_value=client), calls
+
+    def _overloaded(self):
+        from google.genai import errors
+        return errors.ServerError(503, {"error": {"code": 503, "message": "high demand", "status": "UNAVAILABLE"}})
+
+    def test_falls_back_to_second_model_when_primary_overloaded(self):
+        from assistant import services
+        patcher, calls = self._client_raising(self._overloaded(), "Fine answer")
+        with patcher:
+            record = services.ask_business_question("Sales today?", self.owner)
+        self.assertEqual(record.answer, "Fine answer")
+        self.assertEqual(calls, [services.MODEL_NAME, services.FALLBACK_MODELS[0]])
+
+    def test_friendly_error_when_every_model_is_down(self):
+        from assistant import services
+        patcher, _ = self._client_raising(self._overloaded(), self._overloaded())
+        with patcher:
+            record = services.ask_business_question("Sales today?", self.owner)
+        self.assertIn("busy or not responding", record.error)
+
+    def test_client_has_timeout_and_bounded_retries(self):
+        from assistant import services
+        opts = services._client()._api_client._http_options
+        self.assertEqual(opts.timeout, services.REQUEST_TIMEOUT_MS)
+        self.assertEqual(opts.retry_options.attempts, 1)

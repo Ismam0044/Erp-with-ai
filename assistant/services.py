@@ -5,7 +5,9 @@ from decimal import Decimal
 from django.conf import settings
 from django.db.models import F, Q, Sum
 from django.utils import timezone
+import httpx
 from google import genai
+from google.genai import errors as genai_errors
 from google.genai import types
 
 from accounts.models import CashBookEntry
@@ -17,10 +19,49 @@ from sales.models import SalesInvoice, SalesInvoiceItem
 from .models import ChatQuery
 
 MODEL_NAME = "gemini-3.6-flash"
+# Tried in order when the primary model is overloaded (HTTP 503/429) or times out.
+# A "-latest" alias, so it keeps pointing at a current model instead of being
+# retired (a pinned fallback, gemini-2.5-flash, started returning 404).
+FALLBACK_MODELS = ["gemini-flash-lite-latest"]
+
+# Without these, a Gemini outage made the SDK retry with long back-offs for
+# minutes while the user stared at "Thinking..." and a server thread was tied
+# up. Now each model gets a single attempt with a hard timeout; the fallback
+# model is the retry. Worst case ~40s, typically a few seconds.
+REQUEST_TIMEOUT_MS = 20_000
+_RETRY = types.HttpRetryOptions(attempts=1)
+
+
+class AIUnavailableError(Exception):
+    """Gemini is down, overloaded or too slow right now - safe to show users."""
 
 
 def _client():
-    return genai.Client(api_key=settings.GEMINI_API_KEY)
+    return genai.Client(
+        api_key=settings.GEMINI_API_KEY,
+        http_options=types.HttpOptions(timeout=REQUEST_TIMEOUT_MS, retry_options=_RETRY),
+    )
+
+
+def _generate(**kwargs):
+    """generate_content with a fallback model when the primary is overloaded."""
+    if not settings.GEMINI_API_KEY:
+        raise AIUnavailableError("AI is not configured: set GEMINI_API_KEY.")
+    client = _client()
+    last_error = None
+    for model in [MODEL_NAME, *FALLBACK_MODELS]:
+        try:
+            return client.models.generate_content(model=model, **kwargs)
+        except genai_errors.APIError as exc:
+            retryable = exc.code in (429, 500, 503, 504) or (exc.code == 404 and model != MODEL_NAME)
+            if not retryable:
+                raise  # a real error (bad key, bad request, primary model gone) - don't mask it
+            last_error = exc
+        except (httpx.TimeoutException, httpx.TransportError) as exc:
+            last_error = exc
+    raise AIUnavailableError(
+        "The AI service is busy or not responding right now. Please try again in a minute."
+    ) from last_error
 
 
 # --------------------------------------------------------------------------
@@ -138,9 +179,7 @@ CHAT_SYSTEM_INSTRUCTION = (
 def ask_business_question(question: str, user) -> ChatQuery:
     record = ChatQuery(user=user, question=question)
     try:
-        client = _client()
-        response = client.models.generate_content(
-            model=MODEL_NAME,
+        response = _generate(
             contents=question,
             config=types.GenerateContentConfig(
                 system_instruction=CHAT_SYSTEM_INSTRUCTION,
@@ -202,8 +241,7 @@ def summarize_reorder_suggestions(suggestions) -> str:
         "exact numbers given - do not invent or estimate anything not listed here.\n\n"
         + "\n".join(lines)
     )
-    client = _client()
-    response = client.models.generate_content(model=MODEL_NAME, contents=prompt)
+    response = _generate(contents=prompt)
     return response.text or ""
 
 
@@ -219,9 +257,7 @@ Quantities and prices must be plain numbers, not strings, and not including curr
 
 
 def extract_receipt_data(image_bytes: bytes, mime_type: str = "image/jpeg") -> dict:
-    client = _client()
-    response = client.models.generate_content(
-        model=MODEL_NAME,
+    response = _generate(
         contents=[
             types.Part.from_bytes(data=image_bytes, mime_type=mime_type),
             RECEIPT_EXTRACTION_PROMPT,

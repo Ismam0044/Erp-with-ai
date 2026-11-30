@@ -2,16 +2,12 @@ from django.db import transaction
 from django.utils import timezone
 
 from accounts.models import CashBookEntry
+from core.numbering import create_with_invoice_no
 from inventory.models import Item, Stock
 from parties.models import LedgerEntry
 
 from .models import PurchaseInvoice, PurchaseInvoiceItem
 
-
-def generate_invoice_no(warehouse):
-    today = timezone.localdate()
-    count = PurchaseInvoice.objects.filter(date=today, warehouse=warehouse).count() + 1
-    return f"PI-{warehouse.id}-{today:%Y%m%d}-{count:04d}"
 
 
 @transaction.atomic
@@ -28,9 +24,8 @@ def complete_purchase(*, warehouse, supplier, paid_amount, discount, cart, user,
         raise ValueError("Paid amount can't be negative.")
     total = subtotal - discount
 
-    invoice = PurchaseInvoice.objects.create(
-        invoice_no=generate_invoice_no(warehouse),
-        warehouse=warehouse,
+    invoice = create_with_invoice_no(
+        PurchaseInvoice, "PI", warehouse,
         supplier=supplier,
         date=timezone.localdate(),
         subtotal=subtotal,
