@@ -1,0 +1,10 @@
+# Keep local-only and secret files out of the image build context.
+.git
+.env
+venv/
+**/__pycache__/
+media/
+staticfiles/
+static/css/app.css
+*.log
+.claude/

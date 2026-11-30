@@ -256,3 +256,14 @@ class ChatMarkdownTests(TestCase):
         self.assertIn('<strong class="font-semibold text-ink">Total:</strong>', html)
         self.assertNotIn("<script>", html)
         self.assertIn("&lt;script&gt;", html)
+
+
+class CollectStaticTests(TestCase):
+    """Production runs collectstatic with the manifest storage, which rewrites
+    every url()/@import in collected CSS and fails on anything unresolvable
+    (e.g. a Tailwind source file's `@import "tailwindcss"`)."""
+
+    def test_collectstatic_with_manifest_storage(self):
+        from django.core.management import call_command
+        with override_settings(STATIC_ROOT=tempfile.mkdtemp()):
+            call_command("collectstatic", interactive=False, verbosity=0)

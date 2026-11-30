@@ -30,7 +30,7 @@ services:
         condition: service_healthy
     user: root
 
-  # Rebuilds static/css/app.css whenever a template or static/src/app.css changes.
+  # Rebuilds static/css/app.css whenever a template or assets/tailwind.css changes.
   css:
     build: .
     command: sh scripts/watch_css.sh

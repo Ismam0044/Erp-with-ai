@@ -7,7 +7,7 @@ set -u
 STAMP=/tmp/tailwind.stamp
 build() {
     touch "$STAMP"
-    tailwindcss -i static/src/app.css -o static/css/app.css 2>&1 | grep -v '^$' | sed "s/^/[css $(date +%T)] /"
+    tailwindcss -i assets/tailwind.css -o static/css/app.css 2>&1 | grep -v '^$' | sed "s/^/[css $(date +%T)] /"
 }
 build
 while true; do

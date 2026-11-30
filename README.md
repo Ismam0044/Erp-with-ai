@@ -44,7 +44,7 @@ A Django-based ERP for a multi-warehouse supershop: inventory, sales/POS, purcha
 
 ## Styling (Tailwind)
 
-- Edit **`static/src/app.css`**. It holds the design tokens (colours for both
+- Edit **`assets/tailwind.css`**. It holds the design tokens (colours for both
   themes, fonts, shadows) and the shared component classes (`btn-primary`,
   `card`, `input`, `badge-*`, `data-table`, `stat`, …). Templates use those
   classes plus normal Tailwind utilities.

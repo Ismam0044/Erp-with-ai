@@ -18,8 +18,8 @@ RUN python -c "import platform, urllib.request; arch = {'x86_64': 'x64', 'aarch6
 
 COPY . .
 
-# Build the stylesheet from static/src/app.css into static/css/app.css.
-RUN tailwindcss -i static/src/app.css -o static/css/app.css --minify
+# Build the stylesheet from assets/tailwind.css into static/css/app.css.
+RUN tailwindcss -i assets/tailwind.css -o static/css/app.css --minify
 
 RUN adduser --disabled-password --gecos "" appuser \
     && mkdir -p /app/staticfiles \

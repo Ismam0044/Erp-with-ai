@@ -2,6 +2,9 @@
  * A2i ERP design system - Tailwind v4 source.
  * Built into static/css/app.css by the Tailwind CLI (see Dockerfile /
  * docker-compose `css` service). Edit this file, never the built one.
+ *
+ * Deliberately NOT under static/: collectstatic's manifest storage would try
+ * to resolve `@import "tailwindcss"` as a file and fail the deploy.
  */
 @import "tailwindcss";
 
