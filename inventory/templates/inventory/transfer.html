@@ -1,54 +1,71 @@
 {% extends "base.html" %}
-{% block page_title %}Stock Transfer{% endblock %}
+{% block title %}Stock transfer · A2i ERP{% endblock %}
+{% block page_title %}Stock transfer{% endblock %}
 {% block content %}
-<div class="pos-layout">
-    <div>
-        <div class="d-flex gap-2 align-items-center item-search-box">
-            <select id="from-warehouse-select" name="from_warehouse_id" class="form-select" style="max-width: 220px;" aria-label="Source warehouse"
-                    hx-get="{% url 'inventory:set_from_warehouse' %}"
-                    hx-target="#item-grid"
-                    hx-trigger="change">
-                {% for w in source_warehouses %}
-                    <option value="{{ w.id }}" {% if from_warehouse and w.id == from_warehouse.id %}selected{% endif %}>{{ w.name }}</option>
-                {% endfor %}
-            </select>
-            <input type="text" name="q" class="form-control" placeholder="Search item to transfer..." aria-label="Search item to transfer"
-                   hx-get="{% url 'inventory:item_search' %}"
-                   hx-trigger="keyup changed delay:300ms, load"
-                   hx-target="#item-grid"
-                   autocomplete="off">
-        </div>
-        <p class="text-muted small mt-2">Stock shown is what's available at the source warehouse selected above.</p>
-        <div id="item-grid" class="item-grid"></div>
-    </div>
-
-    <div class="cart-panel">
-        <div class="cart-header"><i class="bi bi-arrow-left-right"></i> Transfer Items</div>
-        <div class="cart-items" id="cart-items">
-            {% include "inventory/_cart_items.html" %}
-        </div>
-        <form method="post" action="{% url 'inventory:checkout' %}">
-            {% csrf_token %}
-            <input type="hidden" name="from_warehouse_id" value="{{ from_warehouse.id }}">
-            <div class="px-3 pt-2">
-                <label class="form-label" for="to-warehouse-select">To Warehouse</label>
-                <select id="to-warehouse-select" name="to_warehouse_id" class="form-select form-select-sm mb-2" required>
-                    <option value="">Select destination...</option>
-                    {% for w in warehouses %}
-                        {% if not from_warehouse or w.id != from_warehouse.id %}
-                            <option value="{{ w.id }}">{{ w.name }}</option>
-                        {% endif %}
+<div class="grid items-start gap-6 lg:grid-cols-[1fr_400px]">
+    <section class="min-w-0">
+        <div class="card flex flex-col gap-3 p-3 sm:flex-row">
+            <div class="relative sm:w-56">
+                <i data-lucide="warehouse" class="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-ink-3"></i>
+                <!-- form= ties this to the checkout form, so the source sent is always the one shown. -->
+                <select id="from-warehouse-select" name="from_warehouse_id" form="transfer-form" class="input pl-10" aria-label="Source warehouse"
+                        hx-get="{% url 'inventory:set_from_warehouse' %}"
+                        hx-target="#item-grid"
+                        hx-trigger="change">
+                    {% for w in source_warehouses %}
+                        <option value="{{ w.id }}" {% if from_warehouse and w.id == from_warehouse.id %}selected{% endif %}>From: {{ w.name }}</option>
                     {% endfor %}
                 </select>
-                <label class="form-label" for="transfer-note">Note</label>
-                <input type="text" id="transfer-note" name="note" class="form-control form-control-sm mb-3" placeholder="Optional note">
             </div>
-            <div class="px-3 pb-3">
-                <button type="submit" class="btn btn-primary w-100">
-                    <i class="bi bi-check2-circle"></i> Complete Transfer
+            <div class="input-group flex-1">
+                <i data-lucide="search"></i>
+                <input type="text" name="q" class="input" placeholder="Search item to transfer…" aria-label="Search item to transfer"
+                       hx-get="{% url 'inventory:item_search' %}"
+                       hx-trigger="keyup changed delay:300ms, load"
+                       hx-target="#item-grid"
+                       autocomplete="off" autofocus>
+            </div>
+        </div>
+        <p class="mt-3 flex items-center gap-1.5 px-1 text-xs text-ink-3"><i data-lucide="info" class="size-3.5"></i> Stock shown is what's available at the source warehouse.</p>
+        <div id="item-grid" class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"></div>
+    </section>
+
+    <aside class="lg:sticky lg:top-22">
+        <div class="card flex flex-col overflow-hidden lg:max-h-[calc(100vh-7.5rem)]">
+            <div class="card-header bg-surface-2/60">
+                <div class="card-title">
+                    <span class="grid size-8 place-items-center rounded-lg bg-linear-to-br from-sky-500 to-brand-600 text-white shadow-glow"><i data-lucide="arrow-left-right" class="size-4"></i></span>
+                    Transfer items
+                </div>
+            </div>
+            <div id="cart-items" class="min-h-40 flex-1 overflow-y-auto">
+                {% include "inventory/_cart_items.html" %}
+            </div>
+            <form id="transfer-form" method="post" action="{% url 'inventory:checkout' %}" class="space-y-3 border-t border-line bg-surface-2/40 p-5">
+                {% csrf_token %}
+                <div>
+                    <label class="label" for="to-warehouse-select">Destination</label>
+                    <div class="relative">
+                        <i data-lucide="warehouse" class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-3"></i>
+                        <select id="to-warehouse-select" name="to_warehouse_id" class="input input-sm pl-9" required>
+                            <option value="">Select destination…</option>
+                            {% for w in warehouses %}
+                                {% if not from_warehouse or w.id != from_warehouse.id %}
+                                    <option value="{{ w.id }}">{{ w.name }}</option>
+                                {% endif %}
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="label" for="transfer-note">Note</label>
+                    <input type="text" id="transfer-note" name="note" class="input input-sm" placeholder="Optional — e.g. weekly restock">
+                </div>
+                <button type="submit" class="btn-primary btn-lg w-full">
+                    <i data-lucide="circle-check" class="size-5"></i> Complete transfer
                 </button>
-            </div>
-        </form>
-    </div>
+            </form>
+        </div>
+    </aside>
 </div>
 {% endblock %}

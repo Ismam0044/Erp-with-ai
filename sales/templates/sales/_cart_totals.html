@@ -1,8 +1,5 @@
-<div class="cart-total-row">
-    <span class="text-muted">Subtotal</span>
-    <span>৳{{ cart_subtotal }}</span>
-</div>
-<div class="cart-total-row grand">
-    <span>Total</span>
-    <span>৳{{ cart_subtotal }}</span>
+<div class="summary-row"><span>Subtotal</span><span>৳{{ cart_subtotal|floatformat:"2g" }}</span></div>
+<div class="summary-total grand">
+    <span class="font-display text-sm font-bold text-ink">Total</span>
+    <span class="num font-display text-2xl font-extrabold tracking-tight text-ink">৳{{ cart_subtotal|floatformat:"2g" }}</span>
 </div>

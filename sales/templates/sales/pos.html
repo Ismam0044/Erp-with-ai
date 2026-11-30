@@ -1,31 +1,42 @@
 {% extends "base.html" %}
+{% block title %}Sales / POS · A2i ERP{% endblock %}
 {% block page_title %}Sales / POS{% endblock %}
 {% block content %}
-<div class="pos-layout">
-    <div>
-        <div class="d-flex gap-2 align-items-center item-search-box">
-            <select id="warehouse-select" name="warehouse_id" class="form-select" style="max-width: 220px;" aria-label="Warehouse"
-                    hx-get="{% url 'sales:set_warehouse' %}"
-                    hx-target="#item-grid"
-                    hx-trigger="change">
-                {% for w in warehouses %}
-                    <option value="{{ w.id }}" {% if warehouse and w.id == warehouse.id %}selected{% endif %}>{{ w.name }}</option>
-                {% endfor %}
-            </select>
-            <input type="text" name="q" class="form-control" placeholder="Search item by name or code..." aria-label="Search item by name or code"
-                   hx-get="{% url 'sales:item_search' %}"
-                   hx-trigger="keyup changed delay:300ms, load"
-                   hx-target="#item-grid"
-                   hx-include="#warehouse-select"
-                   autocomplete="off">
+<div class="grid items-start gap-6 lg:grid-cols-[1fr_400px]">
+    <!-- Catalogue -->
+    <section class="min-w-0">
+        <div class="card flex flex-col gap-3 p-3 sm:flex-row">
+            <div class="relative sm:w-56">
+                <i data-lucide="store" class="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-ink-3"></i>
+                <select id="warehouse-select" name="warehouse_id" class="input pl-10" aria-label="Warehouse"
+                        hx-get="{% url 'sales:set_warehouse' %}"
+                        hx-target="#item-grid"
+                        hx-trigger="change">
+                    {% for w in warehouses %}
+                        <option value="{{ w.id }}" {% if warehouse and w.id == warehouse.id %}selected{% endif %}>{{ w.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="input-group flex-1">
+                <i data-lucide="search"></i>
+                <input type="text" name="q" class="input" placeholder="Search by item name or code…" aria-label="Search item by name or code"
+                       hx-get="{% url 'sales:item_search' %}"
+                       hx-trigger="keyup changed delay:300ms, load"
+                       hx-target="#item-grid"
+                       hx-include="#warehouse-select"
+                       hx-indicator="#search-spinner"
+                       autocomplete="off" autofocus>
+                <i data-lucide="loader-circle" id="search-spinner" class="htmx-indicator pointer-events-none absolute top-1/2 right-3.5 left-auto! size-4 -translate-y-1/2 animate-spin text-brand-500"></i>
+            </div>
         </div>
-        <div id="item-grid" class="item-grid">
+        <div id="item-grid" class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
             {% include "sales/_item_grid.html" with tiles=None %}
         </div>
-    </div>
+    </section>
 
-    <div id="cart-panel">
+    <!-- Cart -->
+    <aside id="cart-panel" class="lg:sticky lg:top-22">
         {% include "sales/_cart_panel.html" %}
-    </div>
+    </aside>
 </div>
 {% endblock %}

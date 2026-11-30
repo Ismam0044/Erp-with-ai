@@ -1,51 +1,61 @@
 {% extends "base.html" %}
-{% block page_title %}Daily Sales Register{% endblock %}
+{% block title %}Daily sales · A2i ERP{% endblock %}
+{% block page_title %}Daily sales register{% endblock %}
 {% block content %}
-<div class="card-surface p-3 mb-3">
-    <form method="get" class="d-flex gap-2 align-items-end">
-        <div>
-            <label class="form-label" for="id-date">Date</label>
-            <input type="date" id="id-date" name="date" class="form-control form-control-sm" value="{{ the_date }}">
-        </div>
-        <div>
-            <label class="form-label" for="id-warehouse">Warehouse</label>
-            <select id="id-warehouse" name="warehouse_id" class="form-select form-select-sm">
-                <option value="">All</option>
-                {% for w in warehouses %}
-                    <option value="{{ w.id }}" {% if selected_warehouse_id == w.id|stringformat:"s" %}selected{% endif %}>{{ w.name }}</option>
-                {% endfor %}
-            </select>
-        </div>
-        <button class="btn btn-sm btn-primary">Filter</button>
-    </form>
-</div>
+<a href="{% url 'reports:index' %}" class="btn-ghost btn-sm -ml-3 mb-4 print:hidden"><i data-lucide="arrow-left" class="size-4"></i> Reports</a>
 
-<div class="row g-3 mb-3">
-    <div class="col-md-4"><div class="stat-card"><div class="stat-label">Total Sales</div><div class="stat-value">৳{{ total_sales }}</div></div></div>
-    <div class="col-md-4"><div class="stat-card"><div class="stat-label">Total Collected</div><div class="stat-value" style="color:var(--success);">৳{{ total_paid }}</div></div></div>
-    <div class="col-md-4"><div class="stat-card"><div class="stat-label">Total Due</div><div class="stat-value" style="color:var(--danger);">৳{{ total_due }}</div></div></div>
-</div>
-
-<div class="card-surface">
-    <div class="table-responsive">
-    <table class="table table-clean mb-0">
-        <thead><tr><th>Invoice</th><th>Warehouse</th><th>Customer</th><th>Payment</th><th class="text-end">Total</th><th class="text-end">Paid</th><th class="text-end">Due</th></tr></thead>
-        <tbody>
-        {% for inv in invoices %}
-            <tr>
-                <td><a href="{% url 'sales:receipt' inv.pk %}">{{ inv.invoice_no }}</a></td>
-                <td>{{ inv.warehouse.name }}</td>
-                <td>{{ inv.party.name|default:"Walk-in" }}</td>
-                <td><span class="badge badge-soft-primary">{{ inv.get_payment_type_display }}</span></td>
-                <td class="text-end">৳{{ inv.total }}</td>
-                <td class="text-end">৳{{ inv.paid_amount }}</td>
-                <td class="text-end {% if inv.due_amount > 0 %}balance-positive{% endif %}">৳{{ inv.due_amount }}</td>
-            </tr>
-        {% empty %}
-            <tr><td colspan="7" class="text-center text-muted py-4">No sales on this date.</td></tr>
-        {% endfor %}
-        </tbody>
-    </table>
+<form method="get" class="card mb-6 flex flex-wrap items-end gap-3 p-4 print:hidden">
+    <div>
+        <label class="label" for="id-date">Date</label>
+        <input type="date" id="id-date" name="date" class="input input-sm" value="{{ the_date }}">
     </div>
+    <div class="min-w-48">
+        <label class="label" for="id-warehouse">Warehouse</label>
+        <select id="id-warehouse" name="warehouse_id" class="input input-sm">
+            <option value="">All warehouses</option>
+            {% for w in warehouses %}
+                <option value="{{ w.id }}" {% if selected_warehouse_id == w.id|stringformat:"s" %}selected{% endif %}>{{ w.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <button class="btn-secondary btn-sm h-9"><i data-lucide="filter" class="size-3.5"></i> Apply</button>
+    <button type="button" onclick="window.print()" class="btn-ghost btn-sm ml-auto h-9"><i data-lucide="printer" class="size-3.5"></i> Print</button>
+</form>
+
+<div class="grid gap-4 sm:grid-cols-3">
+    <div class="stat"><div class="stat-label">Total sales</div><div class="stat-value">৳{{ total_sales|floatformat:"2g" }}</div><div class="mt-3 text-xs text-ink-3">{{ invoices|length }} invoice{{ invoices|length|pluralize }}</div></div>
+    <div class="stat"><div class="stat-label">Collected</div><div class="stat-value text-emerald-600 dark:text-emerald-400">৳{{ total_paid|floatformat:"2g" }}</div>
+        <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-surface-3"><div class="h-full rounded-full bg-emerald-500" style="width: {% if total_sales %}{% widthratio total_paid total_sales 100 %}{% else %}0{% endif %}%"></div></div></div>
+    <div class="stat"><div class="stat-label">Due</div><div class="stat-value text-rose-600 dark:text-rose-400">৳{{ total_due|floatformat:"2g" }}</div><div class="mt-3 text-xs text-ink-3">Added to customer khata</div></div>
 </div>
+
+<section class="card mt-6 overflow-hidden">
+    <div class="card-header"><h3 class="card-title">Invoices · {{ the_date }}</h3></div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Invoice</th><th>Customer</th><th>Warehouse</th><th>Payment</th><th class="text-right">Total</th><th class="text-right">Paid</th><th class="text-right">Due</th></tr></thead>
+            <tbody>
+            {% for inv in invoices %}
+                <tr>
+                    <td><a href="{% url 'sales:receipt' inv.pk %}" class="num font-semibold text-brand-600 hover:underline dark:text-brand-400">{{ inv.invoice_no }}</a></td>
+                    <td class="font-medium">{{ inv.party.name|default:"Walk-in" }}</td>
+                    <td class="text-ink-2">{{ inv.warehouse.name }}</td>
+                    <td><span class="badge-slate">{{ inv.get_payment_type_display }}</span></td>
+                    <td class="num text-right font-semibold">৳{{ inv.total|floatformat:"2g" }}</td>
+                    <td class="num text-right text-ink-2">৳{{ inv.paid_amount|floatformat:"2g" }}</td>
+                    <td class="num text-right">{% if inv.due_amount > 0 %}<span class="badge-amber">৳{{ inv.due_amount|floatformat:"2g" }}</span>{% else %}<span class="text-ink-3">—</span>{% endif %}</td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="7" class="p-0!">
+                    <div class="empty">
+                        <div class="empty-icon"><i data-lucide="receipt"></i></div>
+                        <div class="empty-title">No sales on this date</div>
+                        <div class="empty-text">Pick another day or warehouse.</div>
+                    </div>
+                </td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
 {% endblock %}

@@ -1,14 +1,28 @@
 {% if items %}
     {% for item in items %}
-        <div class="item-tile" hx-post="{% url 'purchase:add_to_cart' %}"
-             hx-vals='{"item_id": "{{ item.id }}"}'
-             hx-target="#cart-items"
-             hx-swap="innerHTML">
-            <div class="item-name">{{ item.name }}</div>
-            <div class="item-meta">{{ item.code|default:"" }} &middot; {{ item.unit.short_name }}</div>
-            <div class="item-price">Cost: ৳{{ item.cost_price }}</div>
-        </div>
+        <button type="button" class="item-tile group"
+                hx-post="{% url 'purchase:add_to_cart' %}"
+                hx-vals='{"item_id": "{{ item.id }}"}'
+                hx-target="#cart-items"
+                hx-swap="innerHTML">
+            <div class="flex items-start justify-between">
+                <div class="item-avatar">{{ item.name|slice:":2"|upper }}</div>
+                <span class="grid size-7 place-items-center rounded-lg bg-brand-500 text-white opacity-0 shadow-glow transition group-hover:opacity-100">
+                    <i data-lucide="plus" class="size-4"></i>
+                </span>
+            </div>
+            <div class="line-clamp-2 min-h-[2.5em] text-[13px] leading-tight font-semibold text-ink">{{ item.name }}</div>
+            <div class="mt-1 truncate text-[11px] text-ink-3">{{ item.code|default:"No code" }} · {{ item.unit.short_name }}</div>
+            <div class="mt-3 flex items-end justify-between gap-2">
+                <span class="num font-display text-[15px] font-bold text-ink">৳{{ item.cost_price|floatformat:"-2g" }}</span>
+                <span class="badge-slate">Cost</span>
+            </div>
+        </button>
     {% endfor %}
 {% else %}
-    <div class="text-muted small p-3">No items found. Try a different search, or add items from the admin panel.</div>
+    <div class="card empty col-span-full">
+        <div class="empty-icon"><i data-lucide="package-open"></i></div>
+        <div class="empty-title">No items found</div>
+        <div class="empty-text">Try a different search, or add items from the admin panel.</div>
+    </div>
 {% endif %}

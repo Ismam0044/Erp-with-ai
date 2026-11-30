@@ -1,67 +1,242 @@
 {% extends "base.html" %}
+{% block title %}Dashboard · A2i ERP{% endblock %}
 {% block page_title %}Dashboard{% endblock %}
 {% block content %}
-<div class="row g-3 mb-4">
-    <div class="col-md-3">
-        <div class="stat-card">
-            <div class="d-flex justify-content-between align-items-start">
-                <div>
-                    <div class="stat-label">Today's Sales</div>
-                    <div class="stat-value">৳{{ todays_sales|floatformat:0 }}</div>
-                </div>
-                <div class="stat-icon badge-soft-primary"><i class="bi bi-cart-check"></i></div>
+{% now "G" as hour %}
+
+<!-- Greeting -->
+<div class="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+    <div>
+        <p class="eyebrow">{% now "l, j F" %}</p>
+        <h2 class="mt-1 font-display text-2xl font-extrabold tracking-tight sm:text-[28px]">
+            {% if hour|add:0 < 12 %}Good morning{% elif hour|add:0 < 17 %}Good afternoon{% else %}Good evening{% endif %},
+            <span class="bg-linear-to-r from-brand-500 to-violet-500 bg-clip-text text-transparent">{{ user.first_name|default:user.username }}</span>
+        </h2>
+        <p class="mt-1 text-sm text-ink-3">Here's how the business is doing today.</p>
+    </div>
+    <div class="flex gap-2">
+        {% if can.purchase %}<a href="{% url 'purchase:entry' %}" class="btn-secondary"><i data-lucide="truck" class="size-4"></i> New purchase</a>{% endif %}
+        {% if can.sales %}<a href="{% url 'sales:pos' %}" class="btn-primary"><i data-lucide="plus" class="size-4"></i> New sale</a>{% endif %}
+    </div>
+</div>
+
+<!-- KPI tiles -->
+<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <!-- Hero tile -->
+    <div class="relative overflow-hidden rounded-2xl bg-linear-to-br from-brand-500 via-brand-600 to-violet-700 p-5 text-white shadow-glow">
+        <div class="pointer-events-none absolute -top-10 -right-10 size-40 rounded-full bg-white/10 blur-2xl"></div>
+        <div class="pointer-events-none absolute -bottom-16 -left-6 size-40 rounded-full bg-fuchsia-400/20 blur-2xl"></div>
+        <div class="relative flex items-start justify-between">
+            <div>
+                <div class="text-[12px] font-semibold text-white/70">Today's sales</div>
+                <div class="mt-2 font-display text-[28px] leading-none font-bold tracking-tight tabular-nums">৳{{ todays_sales|floatformat:"0g" }}</div>
             </div>
+            <div class="grid size-11 place-items-center rounded-xl bg-white/15 ring-1 ring-white/20 backdrop-blur"><i data-lucide="shopping-cart" class="size-5"></i></div>
+        </div>
+        <div class="relative mt-4 flex items-center gap-2 text-xs text-white/80">
+            {% if sales_change is not None %}
+                <span class="inline-flex items-center gap-0.5 rounded-full bg-white/15 px-2 py-0.5 font-semibold text-white">
+                    {% if sales_change >= 0 %}<i data-lucide="arrow-up-right" class="size-3"></i>{% else %}<i data-lucide="arrow-down-right" class="size-3"></i>{% endif %}{{ sales_change }}%
+                </span> vs yesterday
+            {% else %}
+                {{ todays_invoice_count }} invoice{{ todays_invoice_count|pluralize }} today
+            {% endif %}
         </div>
     </div>
-    <div class="col-md-3">
-        <div class="stat-card">
-            <div class="d-flex justify-content-between align-items-start">
-                <div>
-                    <div class="stat-label">Low Stock Items</div>
-                    <div class="stat-value">{{ low_stock_count }}</div>
-                </div>
-                <div class="stat-icon badge-soft-warning"><i class="bi bi-exclamation-triangle"></i></div>
+
+    <div class="stat">
+        <div class="flex items-start justify-between">
+            <div>
+                <div class="stat-label">Invoices today</div>
+                <div class="stat-value">{{ todays_invoice_count }}</div>
             </div>
+            <div class="stat-icon bg-sky-500/10 text-sky-600 dark:text-sky-400"><i data-lucide="receipt-text"></i></div>
+        </div>
+        <div class="mt-4 text-xs text-ink-3">
+            {% if todays_invoice_count %}Avg ৳{% widthratio todays_sales todays_invoice_count 1 %} per bill{% else %}No bills yet today{% endif %}
         </div>
     </div>
-    <div class="col-md-3">
-        <div class="stat-card">
-            <div class="d-flex justify-content-between align-items-start">
-                <div>
-                    <div class="stat-label">Total Receivable</div>
-                    <div class="stat-value">৳{{ total_receivable|floatformat:0 }}</div>
-                </div>
-                <div class="stat-icon badge-soft-danger"><i class="bi bi-cash-coin"></i></div>
+
+    <div class="stat">
+        <div class="flex items-start justify-between">
+            <div>
+                <div class="stat-label">Receivable</div>
+                <div class="stat-value">৳{{ total_receivable|floatformat:"0g" }}</div>
             </div>
+            <div class="stat-icon bg-rose-500/10 text-rose-600 dark:text-rose-400"><i data-lucide="hand-coins"></i></div>
+        </div>
+        <div class="mt-4 text-xs text-ink-3">
+            Owed by <span class="font-semibold text-ink-2">{{ dues_party_count }}</span> part{{ dues_party_count|pluralize:"y,ies" }}
         </div>
     </div>
-    <div class="col-md-3">
-        <div class="stat-card">
-            <div class="d-flex justify-content-between align-items-start">
-                <div>
-                    <div class="stat-label">Parties with Dues</div>
-                    <div class="stat-value">{{ dues_party_count }}</div>
-                </div>
-                <div class="stat-icon badge-soft-primary"><i class="bi bi-people"></i></div>
+
+    <div class="stat">
+        <div class="flex items-start justify-between">
+            <div>
+                <div class="stat-label">Low stock</div>
+                <div class="stat-value">{{ low_stock_count }}</div>
             </div>
+            <div class="stat-icon bg-amber-500/10 text-amber-600 dark:text-amber-400"><i data-lucide="triangle-alert"></i></div>
+        </div>
+        <div class="mt-4 text-xs text-ink-3">
+            {% if low_stock_count %}Item{{ low_stock_count|pluralize }} at or below reorder level{% else %}All items above reorder level{% endif %}
         </div>
     </div>
 </div>
 
-<div class="row g-3">
-    <div class="col-md-6">
-        {% if can.sales %}<a href="{% url 'sales:pos' %}" class="card-surface d-block p-4 text-decoration-none text-dark">
-            <i class="bi bi-cart-check fs-2 text-primary"></i>
-            <h5 class="mt-2 mb-1">Start a Sale</h5>
-            <p class="text-muted small mb-0">Open the POS screen to bill a customer.</p>
-        </a>{% endif %}
-    </div>
-    <div class="col-md-6">
-        {% if can.purchase %}<a href="{% url 'purchase:entry' %}" class="card-surface d-block p-4 text-decoration-none text-dark">
-            <i class="bi bi-truck fs-2 text-primary"></i>
-            <h5 class="mt-2 mb-1">Record a Purchase</h5>
-            <p class="text-muted small mb-0">Receive stock from a supplier.</p>
-        </a>{% endif %}
-    </div>
+<!-- Chart + recent sales -->
+<div class="mt-6 grid gap-6 xl:grid-cols-[1.6fr_1fr]">
+    <section class="card">
+        <div class="card-header">
+            <div>
+                <h3 class="card-title">Sales · last 14 days</h3>
+                <p class="mt-0.5 text-xs text-ink-3">Total <span class="num font-semibold text-ink-2">৳{{ chart.period_total|floatformat:"0g" }}</span></p>
+            </div>
+            {% if can.reports %}<a href="{% url 'reports:daily_sales' %}" class="btn-ghost btn-sm">Daily register <i data-lucide="chevron-right" class="size-3.5"></i></a>{% endif %}
+        </div>
+        <div class="card-body pt-6">
+            <div class="flex gap-3">
+                <!-- y axis -->
+                <div class="num flex h-56 flex-col justify-between pb-0 text-right text-[11px] text-ink-3" aria-hidden="true">
+                    <span class="-translate-y-1/2">৳{{ chart.axis_max|floatformat:"0g" }}</span>
+                    <span>৳{{ chart.axis_mid|floatformat:"0g" }}</span>
+                    <span class="translate-y-1/2">0</span>
+                </div>
+                <!-- plot -->
+                <div class="relative flex-1">
+                    <div class="pointer-events-none absolute inset-x-0 top-0 h-56" aria-hidden="true">
+                        <div class="absolute inset-x-0 top-0 border-t border-dashed border-line"></div>
+                        <div class="absolute inset-x-0 top-1/2 border-t border-dashed border-line"></div>
+                        <div class="absolute inset-x-0 bottom-0 border-t border-line-strong"></div>
+                    </div>
+                    <div class="relative flex h-56 items-end gap-1.5 sm:gap-2" role="img" aria-label="Daily sales for the last 14 days">
+                        {% for bar in chart.bars %}
+                        <div class="group relative flex h-full flex-1 cursor-default items-end justify-center" tabindex="0">
+                            <div class="w-full max-w-9 rounded-t-[4px] transition-all duration-300 {% if bar.is_today %}bg-linear-to-t from-brand-600 to-violet-500{% else %}bg-brand-500/70 group-hover:bg-brand-500 dark:bg-brand-400/60 dark:group-hover:bg-brand-400{% endif %}"
+                                 style="height: {% if bar.total %}max({{ bar.pct|floatformat:2 }}%, 3px){% else %}0{% endif %}"></div>
+                            <!-- tooltip -->
+                            <div class="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 -translate-x-1/2 translate-y-1 rounded-lg bg-slate-900 px-2.5 py-1.5 text-center whitespace-nowrap text-white opacity-0 shadow-float transition group-hover:translate-y-0 group-hover:opacity-100 group-focus:opacity-100 dark:bg-white dark:text-slate-900"
+                                 style="bottom: {{ bar.pct|floatformat:2 }}%">
+                                <div class="text-[10px] font-medium opacity-70">{{ bar.date|date:"D, j M" }}</div>
+                                <div class="num text-xs font-bold">৳{{ bar.total|floatformat:"0g" }}</div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <div class="mt-2 flex gap-1.5 sm:gap-2" aria-hidden="true">
+                        {% for bar in chart.bars %}
+                        <div class="flex-1 text-center text-[10.5px] whitespace-nowrap {% if bar.is_today %}font-bold text-ink{% else %}text-ink-3{% endif %}">
+                            {% if bar.is_today %}Today{% elif bar.show_label %}{{ bar.date|date:"j M" }}{% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            <!-- accessible data table -->
+            <table class="sr-only">
+                <caption>Daily sales, last 14 days</caption>
+                <thead><tr><th>Date</th><th>Sales (BDT)</th></tr></thead>
+                <tbody>{% for bar in chart.bars %}<tr><td>{{ bar.date|date:"Y-m-d" }}</td><td>{{ bar.total }}</td></tr>{% endfor %}</tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card flex flex-col">
+        <div class="card-header">
+            <h3 class="card-title">Recent sales</h3>
+            {% if can.sales %}<a href="{% url 'sales:pos' %}" class="btn-ghost btn-sm">Open POS <i data-lucide="chevron-right" class="size-3.5"></i></a>{% endif %}
+        </div>
+        <ul class="flex-1 divide-y divide-line">
+            {% for inv in recent_sales %}
+            <li>
+                <a href="{% url 'sales:receipt' inv.pk %}" class="flex items-center gap-3 px-5 py-3 transition hover:bg-surface-2">
+                    <div class="grid size-9 shrink-0 place-items-center rounded-xl {% if inv.due_amount > 0 %}bg-amber-500/10 text-amber-600 dark:text-amber-400{% else %}bg-emerald-500/10 text-emerald-600 dark:text-emerald-400{% endif %}">
+                        <i data-lucide="{% if inv.due_amount > 0 %}clock{% else %}circle-check{% endif %}" class="size-4"></i>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="truncate text-[13px] font-semibold">{{ inv.party.name|default:"Walk-in customer" }}</div>
+                        <div class="truncate text-xs text-ink-3">{{ inv.invoice_no }} · {{ inv.created_at|timesince }} ago</div>
+                    </div>
+                    <div class="text-right">
+                        <div class="num text-[13px] font-semibold">৳{{ inv.total|floatformat:"0g" }}</div>
+                        <div class="text-[11px] {% if inv.due_amount > 0 %}text-amber-600 dark:text-amber-400{% else %}text-ink-3{% endif %}">{% if inv.due_amount > 0 %}৳{{ inv.due_amount|floatformat:"0g" }} due{% else %}{{ inv.get_payment_type_display }}{% endif %}</div>
+                    </div>
+                </a>
+            </li>
+            {% empty %}
+            <li class="empty">
+                <div class="empty-icon"><i data-lucide="receipt"></i></div>
+                <div class="empty-title">No sales yet</div>
+                <div class="empty-text">Completed sales will show up here.</div>
+            </li>
+            {% endfor %}
+        </ul>
+    </section>
+</div>
+
+<!-- Low stock + shortcuts -->
+<div class="mt-6 grid gap-6 xl:grid-cols-[1.6fr_1fr]">
+    <section class="card">
+        <div class="card-header">
+            <h3 class="card-title"><i data-lucide="triangle-alert" class="size-4 text-amber-500"></i> Needs restocking</h3>
+            {% if can.reports %}<a href="{% url 'reports:low_stock' %}" class="btn-ghost btn-sm">View all <i data-lucide="chevron-right" class="size-3.5"></i></a>{% endif %}
+        </div>
+        {% if low_stock_items %}
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Item</th><th>Warehouse</th><th class="text-right">In stock</th><th class="w-40">Level</th></tr></thead>
+                <tbody>
+                {% for s in low_stock_items %}
+                    <tr>
+                        <td class="font-semibold">{{ s.item.name }}</td>
+                        <td class="text-ink-2">{{ s.warehouse.name }}</td>
+                        <td class="num text-right font-semibold text-rose-600 dark:text-rose-400">{{ s.quantity|floatformat:"-2" }} <span class="font-normal text-ink-3">{{ s.item.unit.short_name }}</span></td>
+                        <td>
+                            <div class="flex items-center gap-2">
+                                <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-3">
+                                    <div class="h-full rounded-full bg-linear-to-r from-rose-500 to-amber-400" style="width: {% if s.item.reorder_level %}{% widthratio s.quantity s.item.reorder_level 100 %}{% else %}0{% endif %}%"></div>
+                                </div>
+                                <span class="num text-[11px] text-ink-3">/ {{ s.item.reorder_level|floatformat:"-2" }}</span>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty">
+            <div class="empty-icon bg-emerald-500/10! text-emerald-600!"><i data-lucide="badge-check"></i></div>
+            <div class="empty-title">Stock looks healthy</div>
+            <div class="empty-text">Nothing is at or below its reorder level.</div>
+        </div>
+        {% endif %}
+    </section>
+
+    <section class="grid content-start gap-3 sm:grid-cols-2 xl:grid-cols-1">
+        {% if can.assistant_chat %}
+        <a href="{% url 'assistant:chat' %}" class="group relative overflow-hidden rounded-2xl bg-[#0b0e1f] p-5 text-white shadow-float ring-1 ring-white/5 transition hover:-translate-y-0.5">
+            <div class="pointer-events-none absolute -top-12 -right-12 size-40 rounded-full bg-brand-500/40 blur-3xl transition group-hover:bg-violet-500/50"></div>
+            <div class="relative flex items-center gap-2 text-xs font-semibold text-brand-400"><i data-lucide="sparkles" class="size-4"></i> AI Assistant</div>
+            <div class="relative mt-2 font-display text-[17px] font-bold">Ask anything about your business</div>
+            <div class="relative mt-1 text-[13px] text-slate-400">"Who owes me the most?" · "What sold best this month?"</div>
+            <div class="relative mt-4 inline-flex items-center gap-1 text-[13px] font-semibold">Start chatting <i data-lucide="arrow-right" class="size-4 transition group-hover:translate-x-0.5"></i></div>
+        </a>
+        {% endif %}
+        {% if can.parties %}
+        <a href="{% url 'parties:list' %}" class="card-link group flex items-center gap-4">
+            <div class="stat-icon bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"><i data-lucide="users"></i></div>
+            <div class="flex-1"><div class="font-display text-sm font-bold">Parties &amp; ledger</div><div class="text-xs text-ink-3">Collect dues, pay suppliers</div></div>
+            <i data-lucide="chevron-right" class="size-4 text-ink-3 transition group-hover:translate-x-0.5"></i>
+        </a>
+        {% endif %}
+        {% if can.assistant_scan %}
+        <a href="{% url 'assistant:scan_list' %}" class="card-link group flex items-center gap-4">
+            <div class="stat-icon bg-fuchsia-500/10 text-fuchsia-600 dark:text-fuchsia-400"><i data-lucide="scan-line"></i></div>
+            <div class="flex-1"><div class="font-display text-sm font-bold">Scan a receipt</div><div class="text-xs text-ink-3">Turn a photo into a purchase</div></div>
+            <i data-lucide="chevron-right" class="size-4 text-ink-3 transition group-hover:translate-x-0.5"></i>
+        </a>
+        {% endif %}
+    </section>
 </div>
 {% endblock %}

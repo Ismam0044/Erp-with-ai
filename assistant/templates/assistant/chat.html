@@ -1,29 +1,61 @@
 {% extends "base.html" %}
+{% block title %}Ask AI · A2i ERP{% endblock %}
 {% block page_title %}AI Assistant{% endblock %}
 {% block content %}
-<div class="card-surface d-flex flex-column mx-auto" style="height: calc(100vh - 8rem); max-width: 760px;">
-    <div class="cart-header"><i class="bi bi-stars"></i> Ask about your business</div>
-    <div id="chat-history" class="flex-grow-1 p-3" style="overflow-y:auto;">
+<div class="card mx-auto flex h-[calc(100vh-9.5rem)] max-w-3xl flex-col overflow-hidden">
+    <!-- Header -->
+    <div class="relative overflow-hidden border-b border-line bg-[#0b0e1f] px-6 py-5 text-white">
+        <div class="pointer-events-none absolute -top-16 -right-10 size-56 rounded-full bg-brand-500/40 blur-3xl"></div>
+        <div class="pointer-events-none absolute -bottom-20 left-10 size-48 rounded-full bg-violet-600/30 blur-3xl"></div>
+        <div class="relative flex items-center gap-3">
+            <div class="grid size-10 place-items-center rounded-xl bg-linear-to-br from-brand-400 to-violet-600 shadow-glow ring-1 ring-white/20"><i data-lucide="sparkles" class="size-5"></i></div>
+            <div>
+                <div class="font-display text-base font-bold">Ask about your business</div>
+                <div class="flex items-center gap-1.5 text-xs text-slate-400"><span class="size-1.5 rounded-full bg-emerald-400"></span> Reads live sales, stock, dues &amp; cash — never guesses</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Conversation -->
+    <div id="chat-history" class="flex-1 space-y-5 overflow-y-auto bg-surface-2/40 px-4 py-6 sm:px-6">
         {% for q in history %}
             {% include "assistant/_chat_turn.html" with query=q %}
         {% empty %}
-            <div class="cart-empty">
-                <i class="bi bi-chat-dots fs-2"></i>
-                <p class="mb-0 small">Ask things like "What are today's sales?" or "Which customers owe me the most?"</p>
+            <div id="chat-empty" class="flex h-full flex-col items-center justify-center text-center">
+                <div class="grid size-14 place-items-center rounded-2xl bg-linear-to-br from-brand-500/15 to-violet-500/15 text-brand-600 dark:text-brand-400"><i data-lucide="bot" class="size-7"></i></div>
+                <h3 class="mt-4 font-display text-lg font-bold">How can I help today?</h3>
+                <p class="mt-1 max-w-sm text-sm text-ink-3">Ask in plain words — I'll look up the real numbers.</p>
+                <div class="mt-6 grid w-full max-w-lg gap-2 sm:grid-cols-2">
+                    <button type="button" class="suggestion card-link p-3! text-left text-[13px] font-medium"><i data-lucide="chart-column" class="mb-1.5 size-4 text-brand-500"></i><span>What are today's sales?</span></button>
+                    <button type="button" class="suggestion card-link p-3! text-left text-[13px] font-medium"><i data-lucide="hand-coins" class="mb-1.5 size-4 text-rose-500"></i><span>Which customers owe me the most?</span></button>
+                    <button type="button" class="suggestion card-link p-3! text-left text-[13px] font-medium"><i data-lucide="trending-up" class="mb-1.5 size-4 text-emerald-500"></i><span>What were my top sellers this month?</span></button>
+                    <button type="button" class="suggestion card-link p-3! text-left text-[13px] font-medium"><i data-lucide="triangle-alert" class="mb-1.5 size-4 text-amber-500"></i><span>Which items are running low?</span></button>
+                </div>
             </div>
         {% endfor %}
+        <!-- typing indicator -->
+        <div id="chat-loading" class="htmx-indicator hidden items-center gap-3 [&.htmx-request]:flex">
+            <div class="grid size-8 shrink-0 place-items-center rounded-full bg-linear-to-br from-brand-500 to-violet-600 text-white"><i data-lucide="sparkles" class="size-4"></i></div>
+            <div class="flex gap-1 rounded-2xl rounded-tl-md border border-line bg-surface px-4 py-3 shadow-card">
+                <span class="size-1.5 animate-bounce rounded-full bg-ink-3 [animation-delay:-0.3s]"></span>
+                <span class="size-1.5 animate-bounce rounded-full bg-ink-3 [animation-delay:-0.15s]"></span>
+                <span class="size-1.5 animate-bounce rounded-full bg-ink-3"></span>
+            </div>
+        </div>
     </div>
-    <form id="chat-form" class="d-flex gap-2 p-3 border-top"
+
+    <!-- Composer -->
+    <form id="chat-form" class="border-t border-line bg-surface p-3 sm:p-4"
           hx-post="{% url 'assistant:chat_ask' %}"
-          hx-target="#chat-history"
-          hx-swap="beforeend"
+          hx-target="#chat-loading"
+          hx-swap="beforebegin"
           hx-indicator="#chat-loading">
         {% csrf_token %}
-        <input type="text" name="question" id="chat-question" class="form-control" placeholder="Ask a question about your business..." autocomplete="off" required>
-        <button type="submit" class="btn btn-primary">
-            <i class="bi bi-send"></i>
-        </button>
-        <span id="chat-loading" class="htmx-indicator align-self-center small text-muted">Thinking...</span>
+        <div class="flex items-center gap-2 rounded-2xl border border-line bg-surface-2 p-1.5 pl-4 transition focus-within:border-brand-500 focus-within:ring-4 focus-within:ring-brand-500/15">
+            <input type="text" name="question" id="chat-question" class="h-10 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-3" placeholder="Ask a question about your business…" autocomplete="off" required>
+            <button type="submit" class="btn-primary size-10 rounded-xl p-0" aria-label="Send"><i data-lucide="send" class="size-4"></i></button>
+        </div>
+        <p class="mt-2 text-center text-[11px] text-ink-3">AI answers can be wrong — double-check anything important.</p>
     </form>
 </div>
 <script>
@@ -31,10 +63,34 @@
         var form = document.getElementById('chat-form');
         var input = document.getElementById('chat-question');
         var history = document.getElementById('chat-history');
+        function scrollDown() { history.scrollTop = history.scrollHeight; }
+        scrollDown();
+        form.addEventListener('htmx:beforeRequest', function () {
+            var empty = document.getElementById('chat-empty');
+            if (empty) empty.remove();
+            // Show the question right away; the server's reply re-renders it with the answer.
+            var pending = document.createElement('div');
+            pending.id = 'chat-pending';
+            pending.className = 'flex justify-end';
+            var bubble = document.createElement('div');
+            bubble.className = 'max-w-[85%] rounded-2xl rounded-tr-md bg-linear-to-br from-brand-500 to-violet-600 px-4 py-2.5 text-sm text-white shadow-glow';
+            bubble.textContent = input.value;
+            pending.appendChild(bubble);
+            document.getElementById('chat-loading').before(pending);
+            setTimeout(scrollDown, 0);
+        });
         form.addEventListener('htmx:afterRequest', function () {
+            var pending = document.getElementById('chat-pending');
+            if (pending) pending.remove();
             form.reset();
             input.focus();
-            history.scrollTop = history.scrollHeight;
+            setTimeout(scrollDown, 0);
+        });
+        document.querySelectorAll('.suggestion').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                input.value = btn.querySelector('span').textContent;
+                htmx.trigger(form, 'submit');
+            });
         });
     })();
 </script>

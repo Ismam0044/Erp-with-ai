@@ -1,114 +1,133 @@
 {% extends "base.html" %}
-{% block page_title %}Cash Book{% endblock %}
+{% block title %}Cash book · A2i ERP{% endblock %}
+{% block page_title %}Cash book{% endblock %}
 {% block content %}
-<div class="row g-3 mb-3">
-    <div class="col-md-4">
-        <div class="stat-card">
-            <div class="stat-label">Cash In</div>
-            <div class="stat-value" style="color:var(--success);">৳{{ cash_in }}</div>
+<!-- Totals -->
+<div class="grid gap-4 sm:grid-cols-3">
+    <div class="stat">
+        <div class="flex items-start justify-between">
+            <div><div class="stat-label">Cash in</div><div class="stat-value text-emerald-600 dark:text-emerald-400">৳{{ cash_in|floatformat:"2g" }}</div></div>
+            <div class="stat-icon bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"><i data-lucide="arrow-down-right"></i></div>
         </div>
     </div>
-    <div class="col-md-4">
-        <div class="stat-card">
-            <div class="stat-label">Cash Out</div>
-            <div class="stat-value" style="color:var(--danger);">৳{{ cash_out }}</div>
+    <div class="stat">
+        <div class="flex items-start justify-between">
+            <div><div class="stat-label">Cash out</div><div class="stat-value text-rose-600 dark:text-rose-400">৳{{ cash_out|floatformat:"2g" }}</div></div>
+            <div class="stat-icon bg-rose-500/10 text-rose-600 dark:text-rose-400"><i data-lucide="arrow-up-right"></i></div>
         </div>
     </div>
-    <div class="col-md-4">
-        <div class="stat-card">
-            <div class="stat-label">Net Cash</div>
-            <div class="stat-value">৳{{ net_cash }}</div>
+    <div class="relative overflow-hidden rounded-2xl bg-linear-to-br from-brand-500 via-brand-600 to-violet-700 p-5 text-white shadow-glow">
+        <div class="pointer-events-none absolute -top-10 -right-10 size-36 rounded-full bg-white/10 blur-2xl"></div>
+        <div class="relative flex items-start justify-between">
+            <div><div class="text-[12px] font-semibold text-white/70">Net cash</div><div class="mt-2 font-display text-[26px] leading-none font-bold tracking-tight tabular-nums">৳{{ net_cash|floatformat:"2g" }}</div></div>
+            <div class="grid size-11 place-items-center rounded-xl bg-white/15 ring-1 ring-white/20"><i data-lucide="wallet" class="size-5"></i></div>
         </div>
     </div>
 </div>
 
-<div class="row g-3">
-    <div class="col-md-8">
-        <div class="card-surface p-3 mb-3">
-            <form method="get" class="row g-2 align-items-end">
-                <div class="col-auto">
-                    <label class="form-label" for="filter-warehouse">Warehouse</label>
-                    <select id="filter-warehouse" name="warehouse_id" class="form-select form-select-sm">
-                        <option value="">All</option>
-                        {% for w in warehouses %}
-                            <option value="{{ w.id }}" {% if selected_warehouse_id == w.id|stringformat:"s" %}selected{% endif %}>{{ w.name }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-                <div class="col-auto">
-                    <label class="form-label" for="filter-date-from">From</label>
-                    <input type="date" id="filter-date-from" name="date_from" class="form-control form-control-sm" value="{{ date_from }}">
-                </div>
-                <div class="col-auto">
-                    <label class="form-label" for="filter-date-to">To</label>
-                    <input type="date" id="filter-date-to" name="date_to" class="form-control form-control-sm" value="{{ date_to }}">
-                </div>
-                <div class="col-auto">
-                    <button class="btn btn-sm btn-primary">Filter</button>
-                </div>
-            </form>
-        </div>
-        <div class="card-surface">
-            <div class="table-responsive">
-            <table class="table table-clean mb-0">
-                <thead><tr><th>Date</th><th>Warehouse</th><th>Category</th><th>Description</th><th class="text-end">In</th><th class="text-end">Out</th></tr></thead>
+<div class="mt-6 grid items-start gap-6 xl:grid-cols-[1fr_340px]">
+    <section class="card overflow-hidden">
+        <form method="get" class="flex flex-wrap items-end gap-3 border-b border-line p-4">
+            <div class="min-w-40 flex-1">
+                <label class="label" for="filter-warehouse">Warehouse</label>
+                <select id="filter-warehouse" name="warehouse_id" class="input input-sm">
+                    <option value="">All warehouses</option>
+                    {% for w in warehouses %}
+                        <option value="{{ w.id }}" {% if selected_warehouse_id == w.id|stringformat:"s" %}selected{% endif %}>{{ w.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="label" for="filter-date-from">From</label>
+                <input type="date" id="filter-date-from" name="date_from" class="input input-sm" value="{{ date_from }}">
+            </div>
+            <div>
+                <label class="label" for="filter-date-to">To</label>
+                <input type="date" id="filter-date-to" name="date_to" class="input input-sm" value="{{ date_to }}">
+            </div>
+            <button class="btn-secondary btn-sm h-9"><i data-lucide="filter" class="size-3.5"></i> Apply</button>
+        </form>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Date</th><th>Details</th><th>Warehouse</th><th class="text-right">In</th><th class="text-right">Out</th></tr></thead>
                 <tbody>
                 {% for e in entries %}
                     <tr>
-                        <td>{{ e.date }}</td>
-                        <td>{{ e.warehouse.name }}</td>
-                        <td>{{ e.category|default:"-" }}</td>
-                        <td class="text-muted small">{{ e.description|default:"-" }}</td>
-                        <td class="text-end">{% if e.entry_type == "IN" %}<span class="badge-soft-success px-2 py-1 rounded">৳{{ e.amount }}</span>{% endif %}</td>
-                        <td class="text-end">{% if e.entry_type == "OUT" %}<span class="badge-soft-danger px-2 py-1 rounded">৳{{ e.amount }}</span>{% endif %}</td>
+                        <td class="num whitespace-nowrap text-ink-2">{{ e.date|date:"j M Y" }}</td>
+                        <td>
+                            <div class="flex items-center gap-3">
+                                <span class="grid size-8 shrink-0 place-items-center rounded-lg {% if e.entry_type == 'IN' %}bg-emerald-500/10 text-emerald-600 dark:text-emerald-400{% else %}bg-rose-500/10 text-rose-600 dark:text-rose-400{% endif %}">
+                                    <i data-lucide="{% if e.entry_type == 'IN' %}arrow-down-right{% else %}arrow-up-right{% endif %}" class="size-4"></i>
+                                </span>
+                                <div class="min-w-0">
+                                    <div class="truncate font-medium">{{ e.category|default:"Uncategorised" }}</div>
+                                    <div class="max-w-xs truncate text-xs text-ink-3">{{ e.description|default:e.reference|default:"—" }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="text-ink-2">{{ e.warehouse.name }}</td>
+                        <td class="num text-right">{% if e.entry_type == "IN" %}<span class="font-semibold text-emerald-600 dark:text-emerald-400">+৳{{ e.amount|floatformat:"2g" }}</span>{% endif %}</td>
+                        <td class="num text-right">{% if e.entry_type == "OUT" %}<span class="font-semibold text-rose-600 dark:text-rose-400">−৳{{ e.amount|floatformat:"2g" }}</span>{% endif %}</td>
                     </tr>
                 {% empty %}
-                    <tr><td colspan="6" class="text-center text-muted py-4">No entries in this range.</td></tr>
+                    <tr><td colspan="5" class="p-0!">
+                        <div class="empty">
+                            <div class="empty-icon"><i data-lucide="notebook-text"></i></div>
+                            <div class="empty-title">No entries in this range</div>
+                            <div class="empty-text">Try widening the dates or choosing another warehouse.</div>
+                        </div>
+                    </td></tr>
                 {% endfor %}
                 </tbody>
             </table>
+        </div>
+    </section>
+
+    <aside class="card xl:sticky xl:top-22">
+        <div class="card-header">
+            <div>
+                <h3 class="card-title"><i data-lucide="plus" class="size-4 text-ink-3"></i> Manual entry</h3>
+                <p class="mt-0.5 text-xs text-ink-3">Rent, utilities, other income…</p>
             </div>
         </div>
-    </div>
-
-    <div class="col-md-4">
-        <div class="card-surface p-3">
-            <h6 class="mb-3">Add Manual Entry</h6>
-            <p class="text-muted small">For expenses/income not tied to a sale, purchase, or party payment (e.g. rent, utilities).</p>
-            <form method="post" action="{% url 'accounts:add_cash_entry' %}">
-                {% csrf_token %}
-                <div class="mb-2">
-                    <label class="form-label" for="entry-warehouse">Warehouse</label>
-                    <select id="entry-warehouse" name="warehouse_id" class="form-select form-select-sm">
-                        {% for w in warehouses %}<option value="{{ w.id }}">{{ w.name }}</option>{% endfor %}
-                    </select>
+        <form method="post" action="{% url 'accounts:add_cash_entry' %}" class="card-body space-y-4">
+            {% csrf_token %}
+            <div class="segmented grid-cols-2" role="radiogroup" aria-label="Entry type">
+                <input type="radio" name="entry_type" id="et-out" value="OUT" checked>
+                <label for="et-out"><i data-lucide="arrow-up-right" class="size-3.5 text-rose-500"></i> Expense</label>
+                <input type="radio" name="entry_type" id="et-in" value="IN">
+                <label for="et-in"><i data-lucide="arrow-down-right" class="size-3.5 text-emerald-500"></i> Income</label>
+            </div>
+            <div>
+                <label class="label" for="entry-amount">Amount</label>
+                <div class="relative">
+                    <span class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 font-display font-bold text-ink-3">৳</span>
+                    <input type="number" step="0.01" min="0.01" id="entry-amount" name="amount" class="input num pl-8 font-semibold" placeholder="0.00" required>
                 </div>
-                <div class="mb-2">
-                    <label class="form-label" for="entry-type">Type</label>
-                    <select id="entry-type" name="entry_type" class="form-select form-select-sm">
-                        <option value="OUT">Cash Out (expense)</option>
-                        <option value="IN">Cash In (other income)</option>
-                    </select>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="label" for="entry-category">Category</label>
+                    <input type="text" id="entry-category" name="category" class="input input-sm" placeholder="e.g. Rent" list="category-suggestions">
+                    <datalist id="category-suggestions"><option value="Rent"><option value="Utilities"><option value="Salary"><option value="Transport"><option value="Other income"></datalist>
                 </div>
-                <div class="mb-2">
-                    <label class="form-label" for="entry-amount">Amount</label>
-                    <input type="number" step="0.01" min="0.01" id="entry-amount" name="amount" class="form-control form-control-sm" required>
+                <div>
+                    <label class="label" for="entry-date">Date</label>
+                    <input type="date" id="entry-date" name="date" class="input input-sm" value="{{ date_to }}">
                 </div>
-                <div class="mb-2">
-                    <label class="form-label" for="entry-category">Category</label>
-                    <input type="text" id="entry-category" name="category" class="form-control form-control-sm" placeholder="e.g. Rent, Utilities">
-                </div>
-                <div class="mb-2">
-                    <label class="form-label" for="entry-date">Date</label>
-                    <input type="date" id="entry-date" name="date" class="form-control form-control-sm" value="{{ date_to }}">
-                </div>
-                <div class="mb-3">
-                    <label class="form-label" for="entry-description">Description</label>
-                    <input type="text" id="entry-description" name="description" class="form-control form-control-sm">
-                </div>
-                <button type="submit" class="btn btn-primary btn-sm w-100">Save Entry</button>
-            </form>
-        </div>
-    </div>
+            </div>
+            <div>
+                <label class="label" for="entry-warehouse">Warehouse</label>
+                <select id="entry-warehouse" name="warehouse_id" class="input input-sm">
+                    {% for w in warehouses %}<option value="{{ w.id }}">{{ w.name }}</option>{% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="label" for="entry-description">Description</label>
+                <input type="text" id="entry-description" name="description" class="input input-sm" placeholder="Optional">
+            </div>
+            <button type="submit" class="btn-primary w-full"><i data-lucide="check" class="size-4"></i> Save entry</button>
+        </form>
+    </aside>
 </div>
 {% endblock %}

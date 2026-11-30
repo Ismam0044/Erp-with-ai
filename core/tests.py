@@ -14,6 +14,15 @@ from purchase.models import PurchaseInvoice
 from sales.models import SalesInvoice
 
 
+# Tests run with DEBUG=False, where the manifest static storage needs a
+# collectstatic run first; plain storage avoids that for rendering pages.
+TEST_STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+}
+
+
+@override_settings(STORAGES=TEST_STORAGES)
 class BaseERPTest(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -181,3 +190,69 @@ class PartyTransactionTests(BaseERPTest):
         self.assertEqual(LedgerEntry.objects.get().reference, f"Voucher-{voucher.pk}")
         self.assertEqual(CashBookEntry.objects.get().amount, Decimal("100"))
         self.assertEqual(self.customer.get_balance(), Decimal("-100"))
+
+
+@override_settings(STORAGES=TEST_STORAGES, MEDIA_ROOT=tempfile.mkdtemp())
+class PageRenderSmokeTests(BaseERPTest):
+    """Every page renders (with data, empty, and as error pages) without template errors."""
+
+    def setUp(self):
+        self.login(self.owner)
+        session = self.client.session
+        session["pos_warehouse_id"] = self.wh_a.id
+        session["sales_cart"] = {str(self.item.id): {"name": "Rice", "unit": "pc", "quantity": "2", "unit_price": "60"}}
+        session.save()
+        self.client.post(reverse("sales:checkout"), {"payment_type": "CASH", "discount": "0",
+                                                     "paid_amount": "20", "party_id": self.customer.id})
+        self.sale = SalesInvoice.objects.get()
+        self.receipt = ScannedReceipt.objects.create(
+            image=SimpleUploadedFile("r.jpg", b"x", content_type="image/jpeg"), uploaded_by=self.owner,
+            extracted_data={"supplier_name": "Acme Supply", "items": [{"name": "Rice", "quantity": 3, "unit_price": 50}]})
+        Stock.objects.filter(warehouse=self.wh_b).update(quantity=0)  # something low on stock
+
+    def test_all_pages_render(self):
+        urls = [
+            reverse("dashboard"), reverse("sales:pos"), reverse("sales:item_search"),
+            reverse("sales:receipt", args=[self.sale.pk]), reverse("purchase:entry"), reverse("purchase:item_search"),
+            reverse("inventory:transfer_entry"), reverse("inventory:item_search"),
+            reverse("parties:list"), reverse("parties:detail", args=[self.customer.pk]),
+            reverse("accounts:cash_book"), reverse("reports:index"), reverse("reports:low_stock"),
+            reverse("reports:dues"), reverse("reports:daily_sales"), reverse("assistant:chat"),
+            reverse("assistant:reorder"), reverse("assistant:scan_list"),
+            reverse("assistant:scan_review", args=[self.receipt.pk]),
+        ]
+        for url in urls:
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 200, url)
+            self.assertNotIn(b"{%", response.content, url)
+
+    def test_cart_partials_render(self):
+        r = self.client.post(reverse("sales:add_to_cart"), {"item_id": self.item.id})
+        self.assertContains(r, 'id="cart-totals"')
+        self.assertContains(r, 'id="cart-count"')
+        r = self.client.post(reverse("purchase:add_to_cart"), {"item_id": self.item.id})
+        self.assertContains(r, 'hx-swap-oob="true"')
+
+    def test_login_and_error_pages_render(self):
+        purchase = PurchaseInvoice.objects.create(invoice_no="PI-T", warehouse=self.wh_a, supplier=self.supplier,
+                                                  date="2026-11-30", created_by=self.owner)
+        self.assertEqual(self.client.get(reverse("purchase:detail", args=[purchase.pk])).status_code, 200)
+        self.client.logout()
+        self.assertContains(self.client.get(reverse("login")), "Welcome back")
+        self.login(self.cashier)
+        self.assertContains(self.client.get(reverse("reports:index")), "You don't have access", status_code=403)
+        self.assertContains(self.client.get("/no-such-page/"), "couldn't find that page", status_code=404)
+
+    def test_empty_dashboard_renders(self):
+        SalesInvoice.objects.all().delete()
+        self.assertContains(self.client.get(reverse("dashboard")), "No sales yet")
+
+
+class ChatMarkdownTests(TestCase):
+    def test_renders_bold_and_lists_and_escapes_html(self):
+        from assistant.templatetags.chat_format import chat_markdown
+        html = chat_markdown("Today's sales:\n\n* **Total:** ৳0\n* Invoices: 0\n<script>alert(1)</script>")
+        self.assertIn("<ul", html)
+        self.assertIn('<strong class="font-semibold text-ink">Total:</strong>', html)
+        self.assertNotIn("<script>", html)
+        self.assertIn("&lt;script&gt;", html)

@@ -1,34 +1,36 @@
 {% extends "base.html" %}
+{% block title %}Reports · A2i ERP{% endblock %}
 {% block page_title %}Reports{% endblock %}
 {% block content %}
-<div class="row g-3">
-    <div class="col-md-4">
-        <a href="{% url 'reports:daily_sales' %}" class="card-surface d-block p-4 text-decoration-none text-dark">
-            <i class="bi bi-graph-up fs-2 text-primary"></i>
-            <h5 class="mt-2 mb-1">Daily Sales</h5>
-            <p class="text-muted small mb-0">Sales register for a given day, by warehouse.</p>
-        </a>
-    </div>
-    <div class="col-md-4">
-        <a href="{% url 'reports:low_stock' %}" class="card-surface d-block p-4 text-decoration-none text-dark">
-            <i class="bi bi-exclamation-triangle fs-2 text-warning"></i>
-            <h5 class="mt-2 mb-1">Low Stock</h5>
-            <p class="text-muted small mb-0">Items at or below their reorder level.</p>
-        </a>
-    </div>
-    <div class="col-md-4">
-        <a href="{% url 'reports:dues' %}" class="card-surface d-block p-4 text-decoration-none text-dark">
-            <i class="bi bi-cash-coin fs-2 text-danger"></i>
-            <h5 class="mt-2 mb-1">Dues</h5>
-            <p class="text-muted small mb-0">Receivables and payables across all parties.</p>
-        </a>
-    </div>
-    <div class="col-md-4">
-        <a href="{% url 'accounts:cash_book' %}" class="card-surface d-block p-4 text-decoration-none text-dark">
-            <i class="bi bi-journal-text fs-2 text-primary"></i>
-            <h5 class="mt-2 mb-1">Cash Book</h5>
-            <p class="text-muted small mb-0">Cash in/out ledger by warehouse and date.</p>
-        </a>
-    </div>
+<div class="mb-6">
+    <h2 class="font-display text-xl font-bold">Reports</h2>
+    <p class="mt-0.5 text-sm text-ink-3">Everything you need to close the day and plan the next one.</p>
+</div>
+<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    {% url 'reports:daily_sales' as u1 %}{% url 'reports:low_stock' as u2 %}{% url 'reports:dues' as u3 %}{% url 'accounts:cash_book' as u4 %}
+    <a href="{{ u1 }}" class="card-link group flex flex-col">
+        <div class="stat-icon bg-linear-to-br from-brand-500 to-violet-600 text-white shadow-glow"><i data-lucide="chart-column"></i></div>
+        <h3 class="mt-5 font-display text-base font-bold">Daily sales</h3>
+        <p class="mt-1 text-[13px] text-ink-3">Every invoice for a day, by warehouse, with totals collected and due.</p>
+        <div class="mt-auto flex items-center gap-1 pt-5 text-[13px] font-semibold text-brand-600 dark:text-brand-400">Open report <i data-lucide="arrow-right" class="size-4 transition group-hover:translate-x-0.5"></i></div>
+    </a>
+    <a href="{{ u2 }}" class="card-link group flex flex-col">
+        <div class="stat-icon bg-linear-to-br from-amber-400 to-orange-500 text-white shadow-[0_8px_24px_-8px_rgb(245_158_11/0.6)]"><i data-lucide="triangle-alert"></i></div>
+        <h3 class="mt-5 font-display text-base font-bold">Low stock</h3>
+        <p class="mt-1 text-[13px] text-ink-3">Items sitting at or below their reorder level, across warehouses.</p>
+        <div class="mt-auto flex items-center gap-1 pt-5 text-[13px] font-semibold text-brand-600 dark:text-brand-400">Open report <i data-lucide="arrow-right" class="size-4 transition group-hover:translate-x-0.5"></i></div>
+    </a>
+    <a href="{{ u3 }}" class="card-link group flex flex-col">
+        <div class="stat-icon bg-linear-to-br from-rose-500 to-pink-600 text-white shadow-[0_8px_24px_-8px_rgb(244_63_94/0.6)]"><i data-lucide="hand-coins"></i></div>
+        <h3 class="mt-5 font-display text-base font-bold">Dues</h3>
+        <p class="mt-1 text-[13px] text-ink-3">Who owes the shop, and who the shop owes — receivables vs payables.</p>
+        <div class="mt-auto flex items-center gap-1 pt-5 text-[13px] font-semibold text-brand-600 dark:text-brand-400">Open report <i data-lucide="arrow-right" class="size-4 transition group-hover:translate-x-0.5"></i></div>
+    </a>
+    <a href="{{ u4 }}" class="card-link group flex flex-col">
+        <div class="stat-icon bg-linear-to-br from-emerald-500 to-teal-600 text-white shadow-[0_8px_24px_-8px_rgb(16_185_129/0.6)]"><i data-lucide="notebook-text"></i></div>
+        <h3 class="mt-5 font-display text-base font-bold">Cash book</h3>
+        <p class="mt-1 text-[13px] text-ink-3">Cash in and out by warehouse and date, plus manual expenses.</p>
+        <div class="mt-auto flex items-center gap-1 pt-5 text-[13px] font-semibold text-brand-600 dark:text-brand-400">Open report <i data-lucide="arrow-right" class="size-4 transition group-hover:translate-x-0.5"></i></div>
+    </a>
 </div>
 {% endblock %}

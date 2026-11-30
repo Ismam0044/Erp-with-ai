@@ -12,7 +12,14 @@ RUN apt-get update \
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
+# Tailwind CSS standalone CLI (no Node.js needed).
+ARG TAILWIND_VERSION=v4.3.5
+RUN python -c "import platform, urllib.request; arch = {'x86_64': 'x64', 'aarch64': 'arm64'}[platform.machine()]; urllib.request.urlretrieve('https://github.com/tailwindlabs/tailwindcss/releases/download/${TAILWIND_VERSION}/tailwindcss-linux-' + arch, '/usr/local/bin/tailwindcss')"     && chmod +x /usr/local/bin/tailwindcss
+
 COPY . .
+
+# Build the stylesheet from static/src/app.css into static/css/app.css.
+RUN tailwindcss -i static/src/app.css -o static/css/app.css --minify
 
 RUN adduser --disabled-password --gecos "" appuser \
     && mkdir -p /app/staticfiles \

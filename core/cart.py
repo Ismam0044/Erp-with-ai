@@ -64,6 +64,9 @@ class SessionCart:
                 "quantity": quantity,
                 "unit_price": unit_price,
                 "line_total": quantity * unit_price,
+                # For the +/- stepper buttons (0 or below removes the line).
+                "quantity_plus": quantity + 1,
+                "quantity_minus": quantity - 1,
             }
 
     def __len__(self):

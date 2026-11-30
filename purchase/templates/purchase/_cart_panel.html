@@ -1,59 +1,96 @@
-<div class="cart-panel">
-    <div class="cart-header"><i class="bi bi-truck"></i> Current Purchase
-        {% if warehouse %}<span class="badge badge-soft-primary float-end">{{ warehouse.name }}</span>{% endif %}
+<div class="card flex flex-col overflow-hidden lg:max-h-[calc(100vh-7.5rem)]">
+    <div class="card-header bg-surface-2/60">
+        <div class="card-title">
+            <span class="grid size-8 place-items-center rounded-lg bg-linear-to-br from-brand-500 to-violet-600 text-white shadow-glow"><i data-lucide="truck" class="size-4"></i></span>
+            Current purchase
+        </div>
+        <div class="flex items-center gap-1.5">
+            {% if warehouse %}<span class="badge-slate"><i data-lucide="store"></i>{{ warehouse.name }}</span>{% endif %}
+            <span id="cart-count" class="badge-brand num">{{ cart_lines|length }} item{{ cart_lines|length|pluralize }}</span>
+        </div>
     </div>
-    <div class="cart-items" id="cart-items">
+
+    <div id="cart-items" class="min-h-40 flex-1 overflow-y-auto">
         {% include "purchase/_cart_items.html" %}
     </div>
-    <form id="checkout-form" method="post" action="{% url 'purchase:checkout' %}">
+
+    <form id="checkout-form" method="post" action="{% url 'purchase:checkout' %}" class="border-t border-line bg-surface-2/40">
         {% csrf_token %}
-        <div class="px-3 pt-2">
-            <label class="form-label" for="id-supplier">Supplier</label>
-            <select id="id-supplier" name="supplier_id" class="form-select form-select-sm mb-2" required>
-                <option value="">Select supplier...</option>
-                {% for s in suppliers %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
-            </select>
-            <label class="form-label" for="id-payment-mode">Payment Mode</label>
-            <select id="id-payment-mode" name="payment_mode" class="form-select form-select-sm mb-2">
-                <option value="CASH">Cash</option>
-                <option value="BANK">Bank</option>
-                <option value="BKASH">bKash</option>
-                <option value="NAGAD">Nagad</option>
-            </select>
-            <div class="row g-2 mb-2">
-                <div class="col">
-                    <label class="form-label" for="discount-input">Discount</label>
-                    <input type="number" step="0.01" min="0" id="discount-input" name="discount" class="form-control form-control-sm" value="0">
+        <div class="space-y-3 px-5 pt-4">
+            <div>
+                <label class="label" for="id-supplier">Supplier</label>
+                <div class="relative">
+                    <i data-lucide="building-2" class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-3"></i>
+                    <select id="id-supplier" name="supplier_id" class="input input-sm pl-9" required>
+                        <option value="">Select supplier…</option>
+                        {% for s in suppliers %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+                    </select>
                 </div>
-                <div class="col">
-                    <label class="form-label" for="id-paid-amount">Paid</label>
-                    <input type="number" step="0.01" min="0" id="id-paid-amount" name="paid_amount" class="form-control form-control-sm" value="0">
+            </div>
+            <div>
+                <span class="label">Payment</span>
+                <div class="segmented grid-cols-4" role="radiogroup" aria-label="Payment mode">
+                    <input type="radio" name="payment_mode" id="pay-CASH" value="CASH" checked><label for="pay-CASH">Cash</label>
+                    <input type="radio" name="payment_mode" id="pay-BANK" value="BANK"><label for="pay-BANK">Bank</label>
+                    <input type="radio" name="payment_mode" id="pay-BKASH" value="BKASH"><label for="pay-BKASH">bKash</label>
+                    <input type="radio" name="payment_mode" id="pay-NAGAD" value="NAGAD"><label for="pay-NAGAD">Nagad</label>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="label" for="discount-input">Discount</label>
+                    <input type="number" step="0.01" min="0" id="discount-input" name="discount" class="input input-sm num" value="0">
+                </div>
+                <div>
+                    <label class="label" for="id-paid-amount">Paid</label>
+                    <input type="number" step="0.01" min="0" id="id-paid-amount" name="paid_amount" class="input input-sm num" value="0">
                 </div>
             </div>
         </div>
-        <div id="cart-totals" class="cart-footer" data-subtotal="{{ cart_subtotal }}">
-            {% include "purchase/_cart_totals.html" %}
+
+        <div class="px-5 pt-3 pb-1">
+            <div id="cart-totals" data-subtotal="{{ cart_subtotal }}">
+                {% include "purchase/_cart_totals.html" %}
+            </div>
+            <div id="due-line" class="mt-1 hidden items-center justify-between rounded-lg bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                <span class="flex items-center gap-1.5"><i data-lucide="clock" class="size-3.5"></i> Owed to supplier</span>
+                <span class="num" id="due-amount"></span>
+            </div>
         </div>
-        <div class="px-3 pb-3">
-            <button type="submit" class="btn btn-primary w-100">
-                <i class="bi bi-check2-circle"></i> Record Purchase
+
+        <div class="p-5 pt-3">
+            <button type="submit" class="btn-primary btn-lg w-full">
+                <i data-lucide="circle-check" class="size-5"></i> Record purchase
             </button>
         </div>
     </form>
 </div>
 <script>
     (function () {
+        function fmt(n) { return '৳' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
         function recompute() {
             var totalsBox = document.getElementById('cart-totals');
             if (!totalsBox) return;
             var subtotal = parseFloat(totalsBox.dataset.subtotal || '0');
             var discountInput = document.getElementById('discount-input');
             var discount = parseFloat((discountInput && discountInput.value) || '0') || 0;
+            var total = Math.max(subtotal - discount, 0);
             var grandEl = totalsBox.querySelector('.grand span:last-child');
-            if (grandEl) grandEl.textContent = '৳' + (subtotal - discount).toFixed(2);
+            if (grandEl) grandEl.textContent = fmt(total);
+            var paidInput = document.getElementById('id-paid-amount');
+            
+            var paid = parseFloat((paidInput && paidInput.value) || '0') || 0;
+            var dueLine = document.getElementById('due-line');
+            if (dueLine) {
+                var due = total - paid;
+                dueLine.classList.toggle('hidden', !(due > 0.004));
+                dueLine.classList.toggle('flex', due > 0.004);
+                document.getElementById('due-amount').textContent = fmt(due);
+            }
         }
         document.body.addEventListener('input', function (e) {
-            if (e.target && e.target.id === 'discount-input') recompute();
+            if (e.target && e.target.id === 'id-paid-amount') e.target.dataset.edited = 'true';
+            if (e.target && (e.target.id === 'discount-input' || e.target.id === 'id-paid-amount')) recompute();
         });
         document.body.addEventListener('htmx:afterSwap', recompute);
         recompute();

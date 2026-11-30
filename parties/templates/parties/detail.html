@@ -1,78 +1,108 @@
 {% extends "base.html" %}
+{% block title %}{{ party.name }} · A2i ERP{% endblock %}
 {% block page_title %}{{ party.name }}{% endblock %}
 {% block content %}
-<div class="row g-3">
-    <div class="col-md-8">
-        <div class="card-surface p-3">
-            <h5 class="mb-3">Ledger History</h5>
-            <div class="table-responsive">
-            <table class="table table-clean mb-0">
-                <thead><tr><th>Date</th><th>Description</th><th>Ref</th><th class="text-end">Debit</th><th class="text-end">Credit</th><th class="text-end">Balance</th></tr></thead>
-                <tbody>
-                {% for row in history %}
-                    <tr>
-                        <td>{{ row.entry.date }}</td>
-                        <td>{{ row.entry.description }}</td>
-                        <td class="text-muted small">{{ row.entry.reference }}</td>
-                        <td class="text-end">{% if row.entry.entry_type == "DEBIT" %}৳{{ row.entry.amount }}{% endif %}</td>
-                        <td class="text-end">{% if row.entry.entry_type == "CREDIT" %}৳{{ row.entry.amount }}{% endif %}</td>
-                        <td class="text-end fw-semibold">৳{{ row.running_balance }}</td>
-                    </tr>
-                {% empty %}
-                    <tr><td colspan="6" class="text-center text-muted py-4">No transactions yet.</td></tr>
-                {% endfor %}
-                </tbody>
-            </table>
+<a href="{% url 'parties:list' %}" class="btn-ghost btn-sm -ml-3 mb-4"><i data-lucide="arrow-left" class="size-4"></i> All parties</a>
+
+<div class="grid items-start gap-6 lg:grid-cols-[1fr_360px]">
+    <div class="space-y-6">
+        <!-- Profile + balance -->
+        <section class="card overflow-hidden">
+            <div class="flex flex-col gap-5 p-6 sm:flex-row sm:items-center">
+                <div class="grid size-14 shrink-0 place-items-center rounded-2xl bg-linear-to-br from-brand-500 to-violet-600 font-display text-lg font-bold text-white shadow-glow">
+                    {{ party.name|slice:":2"|upper }}
+                </div>
+                <div class="min-w-0 flex-1">
+                    <h2 class="truncate font-display text-xl font-bold">{{ party.name }}</h2>
+                    <div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-ink-3">
+                        <span class="flex items-center gap-1.5"><i data-lucide="{% if party.type == 'SUPPLIER' %}building-2{% else %}user{% endif %}" class="size-3.5"></i>{{ party.get_type_display }}</span>
+                        <span class="num flex items-center gap-1.5"><i data-lucide="phone" class="size-3.5"></i>{{ party.phone|default:"No phone" }}</span>
+                        {% if party.address %}<span class="flex items-center gap-1.5"><i data-lucide="map-pin" class="size-3.5"></i>{{ party.address }}</span>{% endif %}
+                    </div>
+                </div>
+                <div class="rounded-2xl px-5 py-4 sm:text-right {% if balance > 0 %}bg-rose-500/8 ring-1 ring-rose-500/15{% elif balance < 0 %}bg-emerald-500/8 ring-1 ring-emerald-500/15{% else %}bg-surface-3{% endif %}">
+                    <div class="text-[11px] font-semibold tracking-wide text-ink-3 uppercase">Current balance</div>
+                    <div class="num mt-1 font-display text-[26px] leading-none font-extrabold tracking-tight {% if balance > 0 %}text-rose-600 dark:text-rose-400{% elif balance < 0 %}text-emerald-600 dark:text-emerald-400{% else %}text-ink-3{% endif %}">
+                        ৳{{ balance|floatformat:"2g"|cut:"-" }}
+                    </div>
+                    <div class="mt-1.5 text-xs font-medium text-ink-2">
+                        {% if balance > 0 %}{{ party.name }} owes the shop{% elif balance < 0 %}Shop owes {{ party.name }}{% else %}Fully settled{% endif %}
+                    </div>
+                </div>
             </div>
-        </div>
+        </section>
+
+        <!-- Ledger -->
+        <section class="card overflow-hidden">
+            <div class="card-header">
+                <h3 class="card-title"><i data-lucide="scroll-text" class="size-4 text-ink-3"></i> Ledger history</h3>
+                <span class="badge-slate num">{{ history|length }} entr{{ history|length|pluralize:"y,ies" }}</span>
+            </div>
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead><tr><th>Date</th><th>Description</th><th class="text-right">Debit</th><th class="text-right">Credit</th><th class="text-right">Balance</th></tr></thead>
+                    <tbody>
+                    {% for row in history %}
+                        <tr>
+                            <td class="num whitespace-nowrap text-ink-2">{{ row.entry.date|date:"j M Y" }}</td>
+                            <td>
+                                <div class="font-medium">{{ row.entry.description|default:"—" }}</div>
+                                {% if row.entry.reference %}<div class="num text-xs text-ink-3">{{ row.entry.reference }}</div>{% endif %}
+                            </td>
+                            <td class="num text-right">{% if row.entry.entry_type == "DEBIT" %}<span class="font-semibold text-rose-600 dark:text-rose-400">৳{{ row.entry.amount|floatformat:"2g" }}</span>{% else %}<span class="text-ink-3">—</span>{% endif %}</td>
+                            <td class="num text-right">{% if row.entry.entry_type == "CREDIT" %}<span class="font-semibold text-emerald-600 dark:text-emerald-400">৳{{ row.entry.amount|floatformat:"2g" }}</span>{% else %}<span class="text-ink-3">—</span>{% endif %}</td>
+                            <td class="num text-right font-bold">৳{{ row.running_balance|floatformat:"2g" }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="5" class="p-0!">
+                            <div class="empty">
+                                <div class="empty-icon"><i data-lucide="scroll-text"></i></div>
+                                <div class="empty-title">No transactions yet</div>
+                                <div class="empty-text">Credit sales, purchases and payments will appear here.</div>
+                            </div>
+                        </td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
     </div>
 
-    <div class="col-md-4">
-        <div class="card-surface p-3 mb-3">
-            <div class="text-muted small">Current Balance</div>
-            <div class="fs-3 fw-bold {% if balance > 0 %}balance-positive{% elif balance < 0 %}balance-negative{% else %}balance-zero{% endif %}">
-                ৳{{ balance }}
+    <!-- Record transaction -->
+    <aside class="card lg:sticky lg:top-22">
+        <div class="card-header"><h3 class="card-title"><i data-lucide="hand-coins" class="size-4 text-ink-3"></i> Record transaction</h3></div>
+        <form method="post" action="{% url 'parties:record_transaction' party.pk %}" class="card-body space-y-4">
+            {% csrf_token %}
+            <div class="segmented grid-cols-2" role="radiogroup" aria-label="Transaction type">
+                <input type="radio" name="voucher_type" id="vt-receipt" value="RECEIPT" checked>
+                <label for="vt-receipt"><i data-lucide="arrow-down-right" class="size-3.5 text-emerald-500"></i> Collect due</label>
+                <input type="radio" name="voucher_type" id="vt-payment" value="PAYMENT">
+                <label for="vt-payment"><i data-lucide="arrow-up-right" class="size-3.5 text-rose-500"></i> Pay out</label>
             </div>
-            <div class="text-muted small mt-1">
-                {% if balance > 0 %}{{ party.name }} owes the shop{% elif balance < 0 %}Shop owes {{ party.name }}{% else %}Settled{% endif %}
+            <div>
+                <label class="label" for="txn-amount">Amount</label>
+                <div class="relative">
+                    <span class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 font-display font-bold text-ink-3">৳</span>
+                    <input type="number" step="0.01" min="0.01" id="txn-amount" name="amount" class="input input-lg num pl-9 font-display text-lg font-bold" placeholder="0.00" required>
+                </div>
             </div>
-            <hr>
-            <div class="small text-muted">{{ party.get_type_display }} &middot; {{ party.phone|default:"No phone" }}</div>
-        </div>
-
-        <div class="card-surface p-3">
-            <h6 class="mb-3">Record Transaction</h6>
-            <form method="post" action="{% url 'parties:record_transaction' party.pk %}">
-                {% csrf_token %}
-                <div class="mb-2">
-                    <label class="form-label" for="txn-type">Type</label>
-                    <select id="txn-type" name="voucher_type" class="form-select form-select-sm">
-                        <option value="RECEIPT">Collect Due (from party)</option>
-                        <option value="PAYMENT">Pay Out (to party)</option>
-                    </select>
+            <div>
+                <span class="label">Mode</span>
+                <div class="segmented grid-cols-4" role="radiogroup" aria-label="Payment mode">
+                    <input type="radio" name="mode" id="m-cash" value="CASH" checked><label for="m-cash">Cash</label>
+                    <input type="radio" name="mode" id="m-bank" value="BANK"><label for="m-bank">Bank</label>
+                    <input type="radio" name="mode" id="m-bkash" value="BKASH"><label for="m-bkash">bKash</label>
+                    <input type="radio" name="mode" id="m-nagad" value="NAGAD"><label for="m-nagad">Nagad</label>
                 </div>
-                <div class="mb-2">
-                    <label class="form-label" for="txn-amount">Amount</label>
-                    <input type="number" step="0.01" min="0.01" id="txn-amount" name="amount" class="form-control form-control-sm" required>
-                </div>
-                <div class="mb-2">
-                    <label class="form-label" for="txn-mode">Mode</label>
-                    <select id="txn-mode" name="mode" class="form-select form-select-sm">
-                        <option value="CASH">Cash</option>
-                        <option value="BANK">Bank</option>
-                        <option value="BKASH">bKash</option>
-                        <option value="NAGAD">Nagad</option>
-                    </select>
-                </div>
-                <div class="mb-3">
-                    <label class="form-label" for="txn-warehouse">Warehouse</label>
-                    <select id="txn-warehouse" name="warehouse_id" class="form-select form-select-sm">
-                        {% for w in warehouses %}<option value="{{ w.id }}">{{ w.name }}</option>{% endfor %}
-                    </select>
-                </div>
-                <button type="submit" class="btn btn-primary w-100 btn-sm">Save</button>
-            </form>
-        </div>
-    </div>
+            </div>
+            <div>
+                <label class="label" for="txn-warehouse">Warehouse</label>
+                <select id="txn-warehouse" name="warehouse_id" class="input input-sm">
+                    {% for w in warehouses %}<option value="{{ w.id }}">{{ w.name }}</option>{% endfor %}
+                </select>
+            </div>
+            <button type="submit" class="btn-primary w-full"><i data-lucide="check" class="size-4"></i> Save transaction</button>
+        </form>
+    </aside>
 </div>
 {% endblock %}

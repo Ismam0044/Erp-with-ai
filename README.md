@@ -4,6 +4,7 @@ A Django-based ERP for a multi-warehouse supershop: inventory, sales/POS, purcha
 
 ## Stack
 - **Backend:** Django + HTMX (server-rendered, no separate JS frontend)
+- **UI:** Tailwind CSS v4 (standalone CLI, no Node.js), Lucide icons, Inter + Plus Jakarta Sans, light/dark themes
 - **Database:** PostgreSQL — local Postgres via Docker Compose for development, [Neon](https://neon.tech) (managed Postgres, free tier) in production
 - **Hosting:** Render (free tier), auto-deployed from this GitHub repo via the Dockerfile
 - **Security:** custom role-based access (`core.permissions`), `django-axes` (login brute-force protection), `django-simple-history` (audit trail on financial/inventory models)
@@ -31,13 +32,27 @@ A Django-based ERP for a multi-warehouse supershop: inventory, sales/POS, purcha
    ```
    docker compose up --build
    ```
+   The app is served at `http://localhost:8001`. The `css` service rebuilds
+   `static/css/app.css` within about a second of any template or style change.
 
 3. In another terminal, create an admin user:
    ```
    docker compose exec web python manage.py createsuperuser
    ```
 
-4. Visit `http://localhost:8000/admin/` and log in.
+4. Visit `http://localhost:8001/` and log in.
+
+## Styling (Tailwind)
+
+- Edit **`static/src/app.css`**. It holds the design tokens (colours for both
+  themes, fonts, shadows) and the shared component classes (`btn-primary`,
+  `card`, `input`, `badge-*`, `data-table`, `stat`, …). Templates use those
+  classes plus normal Tailwind utilities.
+- `static/css/app.css` is **generated**: it is gitignored, built by the `css`
+  compose service in development and by the `Dockerfile` for production.
+- Surface and text colours (`bg-surface`, `text-ink`, `text-ink-3`, `border-line`, …)
+  are CSS variables that switch with the theme, so most markup needs no `dark:` variants.
+- Icons: `<i data-lucide="icon-name"></i>`. Names are listed at https://lucide.dev/icons.
 
 ## Production deployment (Render + Neon)
 

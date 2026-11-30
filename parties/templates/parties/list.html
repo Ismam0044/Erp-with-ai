@@ -1,35 +1,59 @@
 {% extends "base.html" %}
-{% block page_title %}Parties &amp; Ledger{% endblock %}
+{% block title %}Parties · A2i ERP{% endblock %}
+{% block page_title %}Parties &amp; ledger{% endblock %}
 {% block content %}
-<div class="card-surface p-3 mb-3">
-    <form method="get" class="d-flex gap-2">
-        <input type="text" name="q" class="form-control" placeholder="Search by name..." aria-label="Search parties by name" value="{{ q }}">
-        <button type="submit" class="btn btn-primary" aria-label="Search"><i class="bi bi-search"></i></button>
+<div class="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+    <div>
+        <h2 class="font-display text-xl font-bold">Customers &amp; suppliers</h2>
+        <p class="mt-0.5 text-sm text-ink-3">Running khata balance for every party. Red means they owe you; green means you owe them.</p>
+    </div>
+    <form method="get" class="input-group w-full sm:w-80">
+        <i data-lucide="search"></i>
+        <input type="text" name="q" class="input" placeholder="Search by name…" aria-label="Search parties by name" value="{{ q }}">
     </form>
 </div>
 
-<div class="card-surface">
-    <div class="table-responsive">
-    <table class="table table-clean mb-0">
-        <thead>
-            <tr><th>Name</th><th>Type</th><th>Phone</th><th class="text-end">Balance</th><th></th></tr>
-        </thead>
-        <tbody>
-        {% for row in rows %}
-            <tr>
-                <td class="fw-semibold">{{ row.party.name }}</td>
-                <td><span class="badge badge-soft-primary">{{ row.party.get_type_display }}</span></td>
-                <td class="text-muted">{{ row.party.phone|default:"-" }}</td>
-                <td class="text-end {% if row.balance > 0 %}balance-positive{% elif row.balance < 0 %}balance-negative{% else %}balance-zero{% endif %}">
-                    ৳{{ row.balance }}
-                </td>
-                <td class="text-end"><a href="{% url 'parties:detail' row.party.pk %}" class="btn btn-sm btn-outline-primary">View Ledger</a></td>
-            </tr>
-        {% empty %}
-            <tr><td colspan="5" class="text-center text-muted py-4">No parties found.</td></tr>
-        {% endfor %}
-        </tbody>
-    </table>
+<div class="card overflow-hidden">
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Party</th><th>Type</th><th>Phone</th><th class="text-right">Balance</th><th></th></tr></thead>
+            <tbody>
+            {% for row in rows %}
+                <tr class="group">
+                    <td>
+                        <a href="{% url 'parties:detail' row.party.pk %}" class="flex items-center gap-3">
+                            <span class="grid size-9 shrink-0 place-items-center rounded-full font-display text-xs font-bold
+                                {% if row.party.type == 'SUPPLIER' %}bg-sky-500/10 text-sky-700 dark:text-sky-300{% elif row.party.type == 'BOTH' %}bg-violet-500/10 text-violet-700 dark:text-violet-300{% else %}bg-brand-500/10 text-brand-700 dark:text-brand-300{% endif %}">
+                                {{ row.party.name|slice:":2"|upper }}
+                            </span>
+                            <span class="font-semibold group-hover:text-brand-600 dark:group-hover:text-brand-400">{{ row.party.name }}</span>
+                        </a>
+                    </td>
+                    <td>
+                        {% if row.party.type == 'SUPPLIER' %}<span class="badge-slate"><i data-lucide="building-2"></i>Supplier</span>
+                        {% elif row.party.type == 'BOTH' %}<span class="badge-slate"><i data-lucide="layers"></i>Both</span>
+                        {% else %}<span class="badge-slate"><i data-lucide="user"></i>Customer</span>{% endif %}
+                    </td>
+                    <td class="num text-ink-2">{{ row.party.phone|default:"—" }}</td>
+                    <td class="num text-right">
+                        <div class="{% if row.balance > 0 %}money-pos{% elif row.balance < 0 %}money-neg{% else %}money-zero{% endif %}">৳{{ row.balance|floatformat:"2g"|cut:"-" }}</div>
+                        <div class="text-[11px] font-medium text-ink-3">{% if row.balance > 0 %}Owes you{% elif row.balance < 0 %}You owe{% else %}Settled{% endif %}</div>
+                    </td>
+                    <td class="w-0 text-right">
+                        <a href="{% url 'parties:detail' row.party.pk %}" class="btn-ghost btn-sm">Ledger <i data-lucide="chevron-right" class="size-3.5"></i></a>
+                    </td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="5" class="p-0!">
+                    <div class="empty">
+                        <div class="empty-icon"><i data-lucide="users"></i></div>
+                        <div class="empty-title">{% if q %}No parties match “{{ q }}”{% else %}No parties yet{% endif %}</div>
+                        <div class="empty-text">Add customers and suppliers from the admin panel.</div>
+                    </div>
+                </td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
     </div>
 </div>
 {% endblock %}

@@ -1,0 +1,281 @@
+/*
+ * A2i ERP design system - Tailwind v4 source.
+ * Built into static/css/app.css by the Tailwind CLI (see Dockerfile /
+ * docker-compose `css` service). Edit this file, never the built one.
+ */
+@import "tailwindcss";
+
+/* Tailwind auto-detects class names in every non-gitignored project file
+   (templates and .py files alike), so venv/, media/ etc. are skipped. */
+
+/* Dark mode is a class on <html>, toggled from the topbar. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ------------------------------------------------------------------ */
+/* Semantic colour tokens. Components use these, so one set of class
+   names works in both themes - no dark: prefixes needed for surfaces/text. */
+/* ------------------------------------------------------------------ */
+:root {
+  --bg: #f5f6fb;
+  --surface: #ffffff;
+  --surface-2: #f8f9fc;
+  --surface-3: #f1f3f9;
+  --line: #e7e9f2;
+  --line-strong: #d6d9e6;
+  --ink: #0f1222;
+  --ink-2: #4b5168;
+  --ink-3: #8a90a8;
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #090b16;
+  --surface: #10132a;
+  --surface-2: #151935;
+  --surface-3: #1b2042;
+  --line: #232849;
+  --line-strong: #2e345c;
+  --ink: #eceefb;
+  --ink-2: #a5abc8;
+  --ink-3: #6c7396;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+}
+
+@theme {
+  /* Noto Sans Bengali only supplies the ৳ glyph, which Inter lacks. */
+  --font-sans: "Inter", "Noto Sans Bengali", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", "Noto Sans Bengali", ui-sans-serif, system-ui, sans-serif;
+
+  --color-brand-50: #eef2ff;
+  --color-brand-100: #e0e7ff;
+  --color-brand-400: #818cf8;
+  --color-brand-500: #6366f1;
+  --color-brand-600: #4f46e5;
+  --color-brand-700: #4338ca;
+
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.04);
+  --shadow-float: 0 12px 32px -12px rgb(16 24 40 / 0.18), 0 2px 6px rgb(16 24 40 / 0.05);
+  --shadow-glow: 0 8px 24px -8px rgb(99 102 241 / 0.55);
+
+  --animate-toast-in: toast-in 0.35s cubic-bezier(0.21, 1.02, 0.73, 1) both;
+  --animate-fade-up: fade-up 0.4s ease-out both;
+
+  @keyframes toast-in {
+    from { opacity: 0; transform: translateY(-8px) scale(0.98); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Base                                                                */
+/* ------------------------------------------------------------------ */
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; }
+  body {
+    @apply bg-bg font-sans text-[14px] leading-relaxed text-ink antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+  h1, h2, h3, h4, h5, h6 { @apply font-display text-ink; letter-spacing: -0.012em; }
+  /* Plus Jakarta's space glyph is narrow; open it up so short titles don't run together. */
+  h1, h2, h3, h4, h5, h6, [class~="font-display"] { word-spacing: 0.08em; }
+  ::selection { @apply bg-brand-500/20; }
+
+  /* Lucide swaps <i data-lucide> for an <svg class="lucide">. */
+  svg.lucide { @apply size-[1.125rem] shrink-0; stroke-width: 1.9; }
+
+  /* Hide the number spinners - qty steppers are explicit buttons. */
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type="number"] { -moz-appearance: textfield; }
+
+  /* Native date picker icon follows the theme. */
+  .dark input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.8); }
+
+  /* Thin, theme-aware scrollbars. */
+  * { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+}
+
+/* ------------------------------------------------------------------ */
+/* Components                                                          */
+/* ------------------------------------------------------------------ */
+@layer components {
+  /* --- Surfaces --- */
+  .card, .card-link, .stat { @apply rounded-2xl border border-line bg-surface shadow-card; }
+  .card-header { @apply flex items-center justify-between gap-3 border-b border-line px-5 py-4; }
+  .card-title { @apply flex items-center gap-2 font-display text-[15px] font-semibold text-ink; }
+  .card-body { @apply p-5; }
+  .card-link {
+    @apply block p-5 transition duration-200 hover:-translate-y-0.5 hover:border-brand-500/40 hover:shadow-float;
+  }
+
+  /* --- Page header --- */
+  .eyebrow { @apply text-[11px] font-semibold tracking-[0.08em] text-ink-3 uppercase; }
+
+  /* --- Buttons --- */
+  .btn, .btn-primary, .btn-secondary, .btn-ghost, .btn-danger, .btn-icon, .btn-icon-sm {
+    @apply inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold whitespace-nowrap transition duration-150 select-none
+      focus-visible:ring-4 focus-visible:ring-brand-500/25 focus-visible:outline-none
+      disabled:pointer-events-none disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply bg-linear-to-br from-brand-500 to-violet-600 text-white shadow-glow
+      hover:from-brand-600 hover:to-violet-700 active:scale-[0.98];
+  }
+  .btn-secondary {
+    @apply border border-line bg-surface text-ink shadow-card hover:border-line-strong hover:bg-surface-2;
+  }
+  .btn-ghost { @apply text-ink-2 hover:bg-surface-3 hover:text-ink; }
+  .btn-danger { @apply bg-rose-600 text-white hover:bg-rose-700; }
+  .btn-sm { @apply h-8 gap-1.5 rounded-lg px-3 text-xs; }
+  .btn-lg { @apply h-12 rounded-2xl px-6 text-[15px]; }
+  .btn-icon { @apply size-10 p-0 text-ink-2 hover:bg-surface-3 hover:text-ink; }
+  .btn-icon-sm { @apply size-8 rounded-lg p-0 text-ink-3 hover:bg-surface-3 hover:text-ink; }
+
+  /* --- Forms --- */
+  .label { @apply mb-1.5 block text-xs font-semibold text-ink-2; }
+  .input {
+    @apply block h-10 w-full rounded-xl border border-line bg-surface px-3.5 text-sm text-ink shadow-card transition outline-none
+      placeholder:text-ink-3 hover:border-line-strong
+      focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15;
+  }
+  .input-sm { @apply h-9 rounded-lg px-3 text-[13px]; }
+  .input-lg { @apply h-12 rounded-2xl px-4 text-[15px]; }
+  select.input {
+    @apply appearance-none pr-9;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a90a8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 0.7rem center;
+    background-size: 1rem;
+    background-repeat: no-repeat;
+  }
+  input[type="file"].input {
+    @apply h-auto py-2 file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-brand-700
+      dark:file:bg-brand-500/15 dark:file:text-brand-400;
+  }
+  .input-group { @apply relative; }
+  .input-group > svg.lucide,
+  .input-group > [data-lucide] { @apply pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-ink-3; }
+  .input-group > .input { @apply pl-10; }
+
+  /* --- Badges --- */
+  .badge, .badge-brand, .badge-green, .badge-red, .badge-amber, .badge-slate {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap ring-1 ring-inset;
+  }
+  [class*="badge"] > svg.lucide { @apply size-3; }
+  .badge-brand { @apply bg-brand-50 text-brand-700 ring-brand-500/20 dark:bg-brand-500/10 dark:text-brand-400 dark:ring-brand-400/25; }
+  .badge-green { @apply bg-emerald-50 text-emerald-700 ring-emerald-600/20 dark:bg-emerald-500/10 dark:text-emerald-400 dark:ring-emerald-400/25; }
+  .badge-red { @apply bg-rose-50 text-rose-700 ring-rose-600/20 dark:bg-rose-500/10 dark:text-rose-400 dark:ring-rose-400/25; }
+  .badge-amber { @apply bg-amber-50 text-amber-700 ring-amber-600/20 dark:bg-amber-500/10 dark:text-amber-400 dark:ring-amber-400/25; }
+  .badge-slate { @apply bg-surface-3 text-ink-2 ring-line-strong; }
+
+  /* --- Tables --- */
+  .table-wrap { @apply overflow-x-auto; }
+  .data-table { @apply w-full border-collapse text-sm; }
+  .data-table thead th {
+    @apply bg-surface-2 px-5 py-3 text-left text-[11px] font-semibold tracking-[0.06em] whitespace-nowrap text-ink-3 uppercase;
+  }
+  /* No text colour here: it would outrank colour classes like .money-pos on the cell. */
+  .data-table tbody td { @apply border-t border-line px-5 py-3.5 align-middle; }
+  .data-table tbody { @apply text-ink; }
+  .data-table tbody tr { @apply transition-colors hover:bg-surface-2; }
+
+  /* --- Numbers / money --- */
+  .num { @apply tabular-nums; font-feature-settings: "tnum", "cv11"; }
+  .money-pos { @apply font-semibold text-rose-600 dark:text-rose-400; }
+  .money-neg { @apply font-semibold text-emerald-600 dark:text-emerald-400; }
+  .money-zero { @apply font-medium text-ink-3; }
+
+  /* --- Stat tiles --- */
+  .stat { @apply relative overflow-hidden p-5; }
+  .stat-label { @apply text-[12px] font-semibold text-ink-3; }
+  .stat-value { @apply mt-2 font-display text-[26px] leading-none font-bold tracking-tight text-ink tabular-nums; }
+  .stat-icon { @apply grid size-11 place-items-center rounded-xl; }
+  .stat-icon > svg.lucide { @apply size-5; }
+
+  /* --- Empty states --- */
+  .empty { @apply flex flex-col items-center justify-center gap-2 px-6 py-12 text-center; }
+  .empty-icon { @apply mb-1 grid size-12 place-items-center rounded-2xl bg-surface-3 text-ink-3; }
+  .empty-icon > svg.lucide { @apply size-6; }
+  .empty-title { @apply font-display text-sm font-semibold text-ink; }
+  .empty-text { @apply max-w-xs text-[13px] text-ink-3; }
+
+  /* --- Sidebar navigation --- */
+  .nav-section { @apply px-3 pt-6 pb-2 text-[10.5px] font-semibold tracking-[0.12em] text-slate-500 uppercase; }
+  .nav-link {
+    @apply relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-medium text-slate-400 transition duration-150 hover:bg-white/5 hover:text-white;
+  }
+  .nav-link > svg.lucide { @apply size-[1.1rem] text-slate-500 transition; }
+  .nav-link:hover > svg.lucide { @apply text-slate-200; }
+  .nav-link.active {
+    @apply bg-linear-to-r from-brand-500/25 to-violet-500/5 text-white ring-1 ring-white/10 ring-inset;
+  }
+  .nav-link.active > svg.lucide { @apply text-brand-400; }
+  .nav-link.active::before {
+    content: "";
+    @apply absolute top-1/2 -left-3 h-5 w-1 -translate-y-1/2 rounded-r-full bg-linear-to-b from-brand-400 to-violet-500;
+  }
+
+  /* --- POS / cart --- */
+  .item-tile {
+    @apply relative flex cursor-pointer flex-col rounded-2xl border border-line bg-surface p-3.5 text-left shadow-card transition duration-150
+      hover:-translate-y-0.5 hover:border-brand-500/50 hover:shadow-float active:scale-[0.98];
+  }
+  .item-avatar {
+    @apply mb-3 grid size-10 place-items-center rounded-xl bg-linear-to-br from-brand-50 to-violet-100 font-display text-sm font-bold text-brand-700
+      dark:from-brand-500/20 dark:to-violet-500/10 dark:text-brand-400;
+  }
+  .qty-stepper { @apply flex h-8 items-center rounded-lg border border-line bg-surface-2; }
+  .qty-stepper button { @apply grid h-full w-7 cursor-pointer place-items-center text-ink-3 transition hover:text-ink; }
+  .qty-stepper button > svg.lucide { @apply size-3.5; }
+  .qty-stepper input {
+    @apply h-full w-12 border-x border-line bg-transparent text-center text-[13px] font-semibold text-ink tabular-nums outline-none focus:bg-surface;
+  }
+  .summary-row { @apply flex items-center justify-between py-1 text-[13px] text-ink-2; }
+  .summary-row > :last-child { @apply font-medium text-ink tabular-nums; }
+  .summary-total { @apply mt-2 flex items-center justify-between border-t border-dashed border-line-strong pt-3; }
+
+  /* --- Segmented control (radio pills) --- */
+  .segmented { @apply grid gap-1 rounded-xl bg-surface-3 p-1; }
+  .segmented label {
+    @apply flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-lg text-xs font-semibold text-ink-2 transition hover:text-ink;
+  }
+  .segmented input { @apply sr-only; }
+  .segmented input:checked + label { @apply bg-surface text-ink shadow-card ring-1 ring-line; }
+  .segmented input:focus-visible + label { @apply ring-2 ring-brand-500; }
+}
+
+/* ------------------------------------------------------------------ */
+/* Utilities                                                           */
+/* ------------------------------------------------------------------ */
+@utility bg-grid {
+  background-image:
+    linear-gradient(to right, rgb(255 255 255 / 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.04) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* htmx loading indicators */
+.htmx-indicator { opacity: 0; transition: opacity 0.2s; }
+.htmx-request .htmx-indicator, .htmx-request.htmx-indicator { opacity: 1; }
+
+/* Printing an invoice: just the document. */
+@media print {
+  @page { margin: 12mm; }
+  body { background: #fff !important; }
+  .print-plain { box-shadow: none !important; border: 0 !important; }
+}

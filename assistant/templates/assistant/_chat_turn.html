@@ -1,14 +1,18 @@
-{% if query %}
-<div class="mb-3">
-    <div class="d-flex justify-content-end mb-1">
-        <div class="badge-soft-primary rounded-3 px-3 py-2" style="max-width: 80%;">{{ query.question }}</div>
+{% load chat_format %}{% if query %}
+<div class="space-y-3 animate-fade-up">
+    <div class="flex justify-end">
+        <div class="max-w-[85%] rounded-2xl rounded-tr-md bg-linear-to-br from-brand-500 to-violet-600 px-4 py-2.5 text-sm text-white shadow-glow">{{ query.question }}</div>
     </div>
-    <div class="d-flex justify-content-start">
-        <div class="rounded-3 px-3 py-2" style="max-width: 80%; background: var(--bg); border:1px solid var(--border); white-space: pre-wrap;">
-            {% if query.error %}
-                <span class="text-danger small">AI error: {{ query.error }}</span>
-            {% else %}{{ query.answer }}{% endif %}
-        </div>
+    <div class="flex items-start gap-3">
+        <div class="grid size-8 shrink-0 place-items-center rounded-full bg-linear-to-br from-brand-500 to-violet-600 text-white"><i data-lucide="sparkles" class="size-4"></i></div>
+        {% if query.error %}
+            <div class="max-w-[85%] rounded-2xl rounded-tl-md border border-rose-500/20 bg-rose-500/5 px-4 py-3 text-[13px] text-rose-700 dark:text-rose-300">
+                <div class="mb-1 flex items-center gap-1.5 font-semibold"><i data-lucide="circle-alert" class="size-4"></i> Couldn't reach the AI</div>
+                <div class="break-words opacity-80">{{ query.error|truncatechars:300 }}</div>
+            </div>
+        {% else %}
+            <div class="max-w-[85%] space-y-2 rounded-2xl rounded-tl-md border border-line bg-surface px-4 py-3 text-sm leading-relaxed text-ink-2 shadow-card">{{ query.answer|chat_markdown }}</div>
+        {% endif %}
     </div>
 </div>
 {% endif %}

@@ -1,44 +1,90 @@
 {% extends "base.html" %}
-{% block page_title %}Scan Receipt{% endblock %}
+{% block title %}Scan receipt · A2i ERP{% endblock %}
+{% block page_title %}Scan receipt{% endblock %}
 {% block content %}
-<div class="card-surface p-3 mb-3">
-    <h6 class="mb-2"><i class="bi bi-stars text-primary"></i> Upload a Purchase Receipt</h6>
-    <p class="text-muted small">Take a photo of a supplier's paper invoice — AI will read it and pre-fill a purchase entry for you to review before saving.</p>
-    <form method="post" action="{% url 'assistant:scan_upload' %}" enctype="multipart/form-data" class="d-flex gap-2 align-items-end">
-        {% csrf_token %}
-        <div class="flex-grow-1">
-            <label class="form-label" for="id-image">Receipt image</label>
-            <input type="file" id="id-image" name="image" accept="image/*" class="form-control form-control-sm" required>
+<!-- Upload -->
+<form method="post" action="{% url 'assistant:scan_upload' %}" enctype="multipart/form-data" id="scan-form" class="mb-6">
+    {% csrf_token %}
+    <label for="id-image" id="dropzone"
+           class="group relative flex cursor-pointer flex-col items-center justify-center overflow-hidden rounded-3xl border-2 border-dashed border-line-strong bg-surface px-6 py-12 text-center transition hover:border-brand-500 hover:bg-brand-500/[0.03] [&.is-dragging]:border-brand-500 [&.is-dragging]:bg-brand-500/5">
+        <div class="pointer-events-none absolute -top-20 left-1/2 size-72 -translate-x-1/2 rounded-full bg-brand-500/10 blur-3xl"></div>
+        <div class="relative grid size-16 place-items-center rounded-2xl bg-linear-to-br from-brand-500 to-violet-600 text-white shadow-glow transition group-hover:scale-105">
+            <i data-lucide="scan-line" class="size-7"></i>
         </div>
-        <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-stars"></i> Scan with AI</button>
-    </form>
-</div>
-
-<div class="card-surface">
-    <div class="table-responsive">
-    <table class="table table-clean mb-0">
-        <thead><tr><th>Date</th><th>Status</th><th>Uploaded By</th><th>Purchase</th><th></th></tr></thead>
-        <tbody>
-        {% for r in receipts %}
-            <tr>
-                <td>{{ r.created_at|date:"Y-m-d H:i" }}</td>
-                <td>
-                    {% if r.status == "PENDING" %}<span class="badge badge-soft-warning">Pending Review</span>
-                    {% elif r.status == "CONVERTED" %}<span class="badge badge-soft-success">Converted</span>
-                    {% elif r.status == "FAILED" %}<span class="badge badge-soft-danger">Failed</span>
-                    {% else %}<span class="badge badge-soft-primary">Discarded</span>{% endif %}
-                </td>
-                <td>{{ r.uploaded_by.username }}</td>
-                <td>{% if r.purchase_invoice %}<a href="{% url 'purchase:detail' r.purchase_invoice.pk %}">{{ r.purchase_invoice.invoice_no }}</a>{% else %}—{% endif %}</td>
-                <td class="text-end">
-                    {% if r.status == "PENDING" %}<a href="{% url 'assistant:scan_review' r.pk %}" class="btn btn-sm btn-outline-primary">Review</a>{% endif %}
-                </td>
-            </tr>
-        {% empty %}
-            <tr><td colspan="5" class="text-center text-muted py-4">No scanned receipts yet.</td></tr>
-        {% endfor %}
-        </tbody>
-    </table>
+        <h2 class="relative mt-5 font-display text-lg font-bold">Drop a supplier invoice here</h2>
+        <p class="relative mt-1 max-w-md text-sm text-ink-3">or <span class="font-semibold text-brand-600 dark:text-brand-400">browse</span> for a photo. AI reads the supplier, items and prices, then you review everything before it's saved.</p>
+        <div id="file-name" class="relative mt-4 hidden items-center gap-2 rounded-full bg-surface-3 px-3 py-1 text-xs font-semibold text-ink-2"><i data-lucide="image" class="size-3.5"></i><span></span></div>
+        <input type="file" id="id-image" name="image" accept="image/*" class="sr-only" required>
+    </label>
+    <div class="mt-3 flex justify-end">
+        <button type="submit" id="scan-submit" class="btn-primary" disabled>
+            <i data-lucide="sparkles" class="size-4"></i> <span>Scan with AI</span>
+        </button>
     </div>
-</div>
+</form>
+
+<!-- History -->
+<section class="card overflow-hidden">
+    <div class="card-header"><h3 class="card-title"><i data-lucide="history" class="size-4 text-ink-3"></i> Recent scans</h3></div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Uploaded</th><th>Status</th><th>By</th><th>Purchase</th><th></th></tr></thead>
+            <tbody>
+            {% for r in receipts %}
+                <tr>
+                    <td class="num whitespace-nowrap text-ink-2">{{ r.created_at|date:"j M Y, g:i A" }}</td>
+                    <td>
+                        {% if r.status == "PENDING" %}<span class="badge-amber"><i data-lucide="clock"></i>Pending review</span>
+                        {% elif r.status == "CONVERTED" %}<span class="badge-green"><i data-lucide="circle-check"></i>Converted</span>
+                        {% elif r.status == "FAILED" %}<span class="badge-red"><i data-lucide="circle-alert"></i>Failed</span>
+                        {% else %}<span class="badge-slate">Discarded</span>{% endif %}
+                    </td>
+                    <td class="text-ink-2">{{ r.uploaded_by.username }}</td>
+                    <td>{% if r.purchase_invoice %}<a href="{% url 'purchase:detail' r.purchase_invoice.pk %}" class="num font-semibold text-brand-600 hover:underline dark:text-brand-400">{{ r.purchase_invoice.invoice_no }}</a>{% else %}<span class="text-ink-3">—</span>{% endif %}</td>
+                    <td class="w-0 text-right">
+                        {% if r.status == "PENDING" %}<a href="{% url 'assistant:scan_review' r.pk %}" class="btn-secondary btn-sm">Review <i data-lucide="chevron-right" class="size-3.5"></i></a>{% endif %}
+                    </td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="5" class="p-0!">
+                    <div class="empty">
+                        <div class="empty-icon"><i data-lucide="receipt-text"></i></div>
+                        <div class="empty-title">No scans yet</div>
+                        <div class="empty-text">Upload your first supplier invoice above.</div>
+                    </div>
+                </td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+<script>
+    (function () {
+        var input = document.getElementById('id-image');
+        var zone = document.getElementById('dropzone');
+        var nameBox = document.getElementById('file-name');
+        var submit = document.getElementById('scan-submit');
+        function update() {
+            var f = input.files && input.files[0];
+            nameBox.classList.toggle('hidden', !f);
+            nameBox.classList.toggle('inline-flex', !!f);
+            if (f) nameBox.querySelector('span').textContent = f.name;
+            submit.disabled = !f;
+        }
+        input.addEventListener('change', update);
+        ['dragenter', 'dragover'].forEach(function (ev) {
+            zone.addEventListener(ev, function (e) { e.preventDefault(); zone.classList.add('is-dragging'); });
+        });
+        ['dragleave', 'drop'].forEach(function (ev) {
+            zone.addEventListener(ev, function (e) { e.preventDefault(); zone.classList.remove('is-dragging'); });
+        });
+        zone.addEventListener('drop', function (e) {
+            if (e.dataTransfer.files.length) { input.files = e.dataTransfer.files; update(); }
+        });
+        document.getElementById('scan-form').addEventListener('submit', function () {
+            submit.disabled = true;
+            submit.querySelector('span').textContent = 'Reading receipt…';
+        });
+    })();
+</script>
 {% endblock %}

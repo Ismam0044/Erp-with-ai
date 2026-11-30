@@ -1,16 +1,26 @@
-{% load static %}
-<!DOCTYPE html>
-<html lang="en">
+{% load static %}<!DOCTYPE html>
+<html lang="en" class="h-full">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}A2i ERP{% endblock %}</title>
+    <meta name="theme-color" content="#0b0e1f">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23818cf8'/%3E%3Cstop offset='1' stop-color='%237c3aed'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Ctext x='16' y='22.5' text-anchor='middle' font-family='Arial,sans-serif' font-weight='700' font-size='17' fill='white'%3EA%3C/text%3E%3C/svg%3E">
+    <script>
+        // Apply the saved/system theme before first paint to avoid a flash.
+        (function () {
+            var saved = localStorage.getItem('theme');
+            var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+            if (dark) document.documentElement.classList.add('dark');
+        })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;700;800&text=%E0%A7%B3&display=swap" rel="stylesheet">
     <link href="{% static 'css/app.css' %}" rel="stylesheet">
     <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+    <script src="https://unpkg.com/lucide@1.84.0/dist/umd/lucide.min.js"></script>
     <script>
         // Django's CSRF protection requires this header on every unsafe
         // request. Plain <form>{% csrf_token %}</form> submissions already
@@ -23,127 +33,236 @@
             }
             event.detail.headers['X-CSRFToken'] = getCookie('csrftoken');
         });
+        // Render <i data-lucide="..."> icons after every htmx swap. The first
+        // render runs inline at the end of <body> - before htmx's own
+        // DOMContentLoaded setup - so an icon is never swapped out from under
+        // an in-flight request (it would copy a stuck .htmx-request class).
+        function renderIcons() { if (window.lucide) lucide.createIcons(); }
+        document.addEventListener('htmx:afterSettle', renderIcons);
     </script>
     {% block extra_head %}{% endblock %}
 </head>
-<body>
+<body class="h-full">
     {% if user.is_authenticated %}
-    <div class="app-shell">
-        <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
-        <aside class="sidebar" id="sidebar">
-            <div class="sidebar-brand">
-                <span class="badge-dot"><i class="bi bi-shop"></i></span>
-                A2i ERP
-            </div>
+    {% with url_name=request.resolver_match.url_name app_name=request.resolver_match.app_name %}
 
-            <div class="sidebar-section">Overview</div>
-            <a href="{% url 'dashboard' %}" class="sidebar-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
-                <i class="bi bi-grid-1x2"></i> Dashboard
+    <!-- Mobile backdrop -->
+    <div id="sidebar-backdrop" class="fixed inset-0 z-40 hidden bg-slate-950/60 backdrop-blur-sm lg:hidden"></div>
+
+    <!-- ============ Sidebar ============ -->
+    <aside id="sidebar"
+           class="fixed inset-y-0 left-0 z-50 flex w-68 -translate-x-full flex-col overflow-hidden bg-[#0b0e1f] text-slate-300 transition-transform duration-300 ease-out lg:translate-x-0 print:hidden">
+        <!-- ambient glow -->
+        <div class="pointer-events-none absolute -top-24 -left-20 size-72 rounded-full bg-brand-600/25 blur-3xl"></div>
+        <div class="pointer-events-none absolute bottom-0 -right-24 size-64 rounded-full bg-violet-600/10 blur-3xl"></div>
+        <div class="bg-grid pointer-events-none absolute inset-0 [mask-image:linear-gradient(to_bottom,black,transparent_40%)]"></div>
+
+        <div class="relative flex h-16 shrink-0 items-center gap-3 px-6">
+            <div class="grid size-9 place-items-center rounded-xl bg-linear-to-br from-brand-400 via-brand-500 to-violet-600 text-white shadow-glow ring-1 ring-white/20">
+                <i data-lucide="store" class="size-[1.15rem]"></i>
+            </div>
+            <div class="leading-tight">
+                <div class="font-display text-[15px] font-bold tracking-tight text-white">A2i ERP</div>
+                <div class="text-[11px] font-medium text-slate-500">Supershop suite</div>
+            </div>
+            <button type="button" id="sidebar-close" class="ml-auto grid size-8 place-items-center rounded-lg text-slate-400 hover:bg-white/5 hover:text-white lg:hidden" aria-label="Close menu">
+                <i data-lucide="x" class="size-4"></i>
+            </button>
+        </div>
+
+        <nav class="relative flex-1 overflow-y-auto px-3 pb-6 [scrollbar-color:#2a2f52_transparent]">
+            <div class="nav-section">Overview</div>
+            <a href="{% url 'dashboard' %}" class="nav-link {% if url_name == 'dashboard' %}active{% endif %}">
+                <i data-lucide="layout-dashboard"></i> Dashboard
             </a>
 
-            <div class="sidebar-section">Transactions</div>
-            {% if can.sales %}<a href="{% url 'sales:pos' %}" class="sidebar-link {% if request.resolver_match.app_name == 'sales' %}active{% endif %}">
-                <i class="bi bi-cart-check"></i> Sales / POS
-            </a>{% endif %}
-            {% if can.purchase %}<a href="{% url 'purchase:entry' %}" class="sidebar-link {% if request.resolver_match.app_name == 'purchase' %}active{% endif %}">
-                <i class="bi bi-truck"></i> Purchase
-            </a>{% endif %}
+            {% if can.sales or can.purchase %}
+            <div class="nav-section">Transactions</div>
+            {% if can.sales %}
+            <a href="{% url 'sales:pos' %}" class="nav-link {% if app_name == 'sales' %}active{% endif %}">
+                <i data-lucide="shopping-cart"></i> Sales / POS
+            </a>
+            {% endif %}
+            {% if can.purchase %}
+            <a href="{% url 'purchase:entry' %}" class="nav-link {% if app_name == 'purchase' %}active{% endif %}">
+                <i data-lucide="truck"></i> Purchase
+            </a>
+            {% endif %}
+            {% endif %}
 
-            <div class="sidebar-section">Records</div>
-            {% if can.parties %}<a href="{% url 'parties:list' %}" class="sidebar-link {% if request.resolver_match.app_name == 'parties' %}active{% endif %}">
-                <i class="bi bi-people"></i> Parties &amp; Ledger
-            </a>{% endif %}
-            {% if can.accounts %}<a href="{% url 'accounts:cash_book' %}" class="sidebar-link {% if request.resolver_match.app_name == 'accounts' %}active{% endif %}">
-                <i class="bi bi-journal-text"></i> Cash Book
-            </a>{% endif %}
-            {% if user.is_staff %}<a href="/admin/inventory/item/" class="sidebar-link">
-                <i class="bi bi-box-seam"></i> Items &amp; Stock
-            </a>{% endif %}
-            {% if can.inventory %}<a href="{% url 'inventory:transfer_entry' %}" class="sidebar-link {% if request.resolver_match.app_name == 'inventory' %}active{% endif %}">
-                <i class="bi bi-arrow-left-right"></i> Stock Transfer
-            </a>{% endif %}
+            {% if can.parties or can.accounts or can.inventory or user.is_staff %}
+            <div class="nav-section">Records</div>
+            {% if can.parties %}
+            <a href="{% url 'parties:list' %}" class="nav-link {% if app_name == 'parties' %}active{% endif %}">
+                <i data-lucide="users"></i> Parties &amp; Ledger
+            </a>
+            {% endif %}
+            {% if can.accounts %}
+            <a href="{% url 'accounts:cash_book' %}" class="nav-link {% if app_name == 'accounts' %}active{% endif %}">
+                <i data-lucide="notebook-text"></i> Cash Book
+            </a>
+            {% endif %}
+            {% if user.is_staff %}
+            <a href="/admin/inventory/item/" class="nav-link">
+                <i data-lucide="package"></i> Items &amp; Stock
+                <i data-lucide="arrow-up-right" class="ml-auto size-3.5 opacity-50"></i>
+            </a>
+            {% endif %}
+            {% if can.inventory %}
+            <a href="{% url 'inventory:transfer_entry' %}" class="nav-link {% if app_name == 'inventory' %}active{% endif %}">
+                <i data-lucide="arrow-left-right"></i> Stock Transfer
+            </a>
+            {% endif %}
+            {% endif %}
 
-            <div class="sidebar-section">Reports</div>
-            {% if can.reports %}<a href="{% url 'reports:index' %}" class="sidebar-link {% if request.resolver_match.app_name == 'reports' %}active{% endif %}">
-                <i class="bi bi-bar-chart"></i> Reports
-            </a>{% endif %}
+            {% if can.reports %}
+            <div class="nav-section">Insights</div>
+            <a href="{% url 'reports:index' %}" class="nav-link {% if app_name == 'reports' %}active{% endif %}">
+                <i data-lucide="chart-column"></i> Reports
+            </a>
+            {% endif %}
 
-            <div class="sidebar-section">AI Assistant</div>
-            {% if can.assistant_chat %}<a href="{% url 'assistant:chat' %}" class="sidebar-link {% if request.resolver_match.url_name == 'chat' %}active{% endif %}">
-                <i class="bi bi-chat-dots"></i> Ask AI
-            </a>{% endif %}
-            {% if can.assistant_reorder %}<a href="{% url 'assistant:reorder' %}" class="sidebar-link {% if request.resolver_match.url_name == 'reorder' %}active{% endif %}">
-                <i class="bi bi-graph-up-arrow"></i> Smart Reorder
-            </a>{% endif %}
-            {% if can.assistant_scan %}<a href="{% url 'assistant:scan_list' %}" class="sidebar-link {% if request.resolver_match.app_name == 'assistant' and 'scan' in request.resolver_match.url_name %}active{% endif %}">
-                <i class="bi bi-camera"></i> Scan Receipt
-            </a>{% endif %}
+            {% if can.assistant_chat or can.assistant_reorder or can.assistant_scan %}
+            <div class="nav-section flex items-center gap-2">AI Assistant
+                <span class="rounded-md bg-linear-to-r from-brand-500 to-violet-500 px-1.5 py-px text-[9px] font-bold tracking-wider text-white">AI</span>
+            </div>
+            {% if can.assistant_chat %}
+            <a href="{% url 'assistant:chat' %}" class="nav-link {% if url_name == 'chat' %}active{% endif %}">
+                <i data-lucide="sparkles"></i> Ask AI
+            </a>
+            {% endif %}
+            {% if can.assistant_reorder %}
+            <a href="{% url 'assistant:reorder' %}" class="nav-link {% if url_name == 'reorder' %}active{% endif %}">
+                <i data-lucide="trending-up"></i> Smart Reorder
+            </a>
+            {% endif %}
+            {% if can.assistant_scan %}
+            <a href="{% url 'assistant:scan_list' %}" class="nav-link {% if app_name == 'assistant' and 'scan' in url_name %}active{% endif %}">
+                <i data-lucide="scan-line"></i> Scan Receipt
+            </a>
+            {% endif %}
+            {% endif %}
 
-            <div class="sidebar-section">System</div>
-            {% if user.is_staff %}<a href="/admin/" class="sidebar-link">
-                <i class="bi bi-gear"></i> Admin Panel
-            </a>{% endif %}
-        </aside>
+            {% if user.is_staff %}
+            <div class="nav-section">System</div>
+            <a href="/admin/" class="nav-link">
+                <i data-lucide="settings"></i> Admin Panel
+                <i data-lucide="arrow-up-right" class="ml-auto size-3.5 opacity-50"></i>
+            </a>
+            {% endif %}
+        </nav>
 
-        <div class="main-col">
-            <header class="topbar">
-                <div class="d-flex align-items-center gap-2">
-                    <button type="button" class="menu-toggle" id="menu-toggle" aria-label="Toggle menu">
-                        <i class="bi bi-list"></i>
+        <!-- User card -->
+        <div class="relative shrink-0 border-t border-white/5 p-3">
+            <div class="flex items-center gap-3 rounded-xl bg-white/[0.03] p-2.5 ring-1 ring-white/5">
+                <div class="grid size-9 shrink-0 place-items-center rounded-lg bg-linear-to-br from-amber-300 to-rose-400 font-display text-sm font-bold text-slate-900">
+                    {{ user.get_full_name|default:user.username|slice:":1"|upper }}
+                </div>
+                <div class="min-w-0 flex-1 leading-tight">
+                    <div class="truncate text-[13px] font-semibold text-white">{{ user.get_full_name|default:user.username }}</div>
+                    <div class="truncate text-[11px] text-slate-500">{{ user.get_role_display }}</div>
+                </div>
+                <form method="post" action="{% url 'logout' %}" class="m-0">
+                    {% csrf_token %}
+                    <button type="submit" class="grid size-8 cursor-pointer place-items-center rounded-lg text-slate-400 transition hover:bg-white/5 hover:text-white" aria-label="Log out" title="Log out">
+                        <i data-lucide="log-out" class="size-4"></i>
                     </button>
-                    <h1>{% block page_title %}{% endblock %}</h1>
-                </div>
-                <div class="d-flex align-items-center gap-3">
-                    <span class="text-muted small">
-                        <i class="bi bi-person-circle"></i>
-                        <span class="hide-mobile-label">{{ user.get_full_name|default:user.username }}</span>
-                        <span class="badge badge-soft-primary ms-1">{{ user.get_role_display }}</span>
-                    </span>
-                    <form method="post" action="{% url 'logout' %}" class="m-0">
-                        {% csrf_token %}
-                        <button type="submit" class="btn btn-sm btn-outline-secondary" aria-label="Log out">
-                            <i class="bi bi-box-arrow-right"></i> <span class="hide-mobile-label">Log out</span>
-                        </button>
-                    </form>
-                </div>
-            </header>
-            <main class="content">
-                {% if messages %}
-                    {% for message in messages %}
-                        <div class="alert alert-{{ message.tags }} py-2">{{ message }}</div>
-                    {% endfor %}
-                {% endif %}
-                {% block content %}{% endblock %}
-            </main>
+                </form>
+            </div>
         </div>
+    </aside>
+
+    <!-- ============ Main column ============ -->
+    <div class="flex min-h-full flex-col lg:pl-68 print:pl-0">
+        <header class="sticky top-0 z-30 border-b border-line bg-bg/80 backdrop-blur-xl print:hidden">
+            <div class="flex h-16 items-center gap-3 px-4 sm:px-6 lg:px-8">
+                <button type="button" id="menu-toggle" class="btn-icon -ml-2 lg:hidden" aria-label="Open menu">
+                    <i data-lucide="menu"></i>
+                </button>
+                <div class="min-w-0 flex-1">
+                    <h1 class="truncate font-display text-[17px] font-bold tracking-tight sm:text-lg">{% block page_title %}{% endblock %}</h1>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    {% block page_actions %}{% endblock %}
+                    <span class="hidden items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-2 shadow-card md:inline-flex">
+                        <i data-lucide="calendar" class="size-3.5 text-ink-3"></i>{% now "D, j M Y" %}
+                    </span>
+                    <button type="button" id="theme-toggle" class="btn-icon" aria-label="Toggle dark mode" title="Toggle dark mode">
+                        <i data-lucide="moon" class="dark:hidden"></i>
+                        <i data-lucide="sun" class="hidden dark:block"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main class="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+            <div class="mx-auto w-full max-w-[1400px] animate-fade-up">
+                {% block page_header %}{% endblock %}
+                {% block content %}{% endblock %}
+            </div>
+        </main>
     </div>
+    {% endwith %}
     {% else %}
         {% block auth_content %}{% endblock %}
     {% endif %}
+
+    <!-- ============ Toasts ============ -->
+    {% if messages %}
+    <div id="toasts" class="pointer-events-none fixed inset-x-4 top-4 z-[60] flex flex-col items-end gap-2 sm:left-auto sm:w-96 print:hidden" aria-live="polite">
+        {% for message in messages %}
+        <div class="toast pointer-events-auto flex w-full animate-toast-in items-start gap-3 rounded-2xl border border-line bg-surface/95 p-4 shadow-float backdrop-blur-xl" role="status">
+            {% if message.tags == 'error' %}
+                <span class="grid size-8 shrink-0 place-items-center rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400"><i data-lucide="circle-alert" class="size-4"></i></span>
+            {% elif message.tags == 'success' %}
+                <span class="grid size-8 shrink-0 place-items-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"><i data-lucide="circle-check" class="size-4"></i></span>
+            {% elif message.tags == 'warning' %}
+                <span class="grid size-8 shrink-0 place-items-center rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400"><i data-lucide="triangle-alert" class="size-4"></i></span>
+            {% else %}
+                <span class="grid size-8 shrink-0 place-items-center rounded-full bg-brand-500/10 text-brand-600 dark:text-brand-400"><i data-lucide="info" class="size-4"></i></span>
+            {% endif %}
+            <div class="min-w-0 flex-1 pt-1 text-[13px] leading-snug font-medium text-ink">{{ message }}</div>
+            <button type="button" class="toast-close btn-icon-sm -mt-0.5 -mr-1" aria-label="Dismiss"><i data-lucide="x" class="size-4"></i></button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
     <script>
+        renderIcons();
         (function () {
+            // Mobile sidebar
             var sidebar = document.getElementById('sidebar');
-            var toggle = document.getElementById('menu-toggle');
             var backdrop = document.getElementById('sidebar-backdrop');
-            if (!sidebar || !toggle || !backdrop) return;
-
-            function closeMenu() {
-                sidebar.classList.remove('is-open');
-                document.body.classList.remove('sidebar-open');
-            }
-            function openMenu() {
-                sidebar.classList.add('is-open');
-                document.body.classList.add('sidebar-open');
+            function openMenu() { sidebar.classList.remove('-translate-x-full'); backdrop.classList.remove('hidden'); }
+            function closeMenu() { sidebar.classList.add('-translate-x-full'); backdrop.classList.add('hidden'); }
+            if (sidebar && backdrop) {
+                document.getElementById('menu-toggle').addEventListener('click', openMenu);
+                document.getElementById('sidebar-close').addEventListener('click', closeMenu);
+                backdrop.addEventListener('click', closeMenu);
+                document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenu(); });
             }
 
-            toggle.addEventListener('click', function () {
-                sidebar.classList.contains('is-open') ? closeMenu() : openMenu();
+            // Theme toggle
+            var themeBtn = document.getElementById('theme-toggle');
+            if (themeBtn) themeBtn.addEventListener('click', function () {
+                var dark = document.documentElement.classList.toggle('dark');
+                localStorage.setItem('theme', dark ? 'dark' : 'light');
             });
-            backdrop.addEventListener('click', closeMenu);
-            sidebar.querySelectorAll('a').forEach(function (link) {
-                link.addEventListener('click', closeMenu);
+
+            // Toasts: dismiss on click, auto-hide after 6s
+            document.querySelectorAll('.toast').forEach(function (toast, i) {
+                function hide() {
+                    toast.style.transition = 'opacity .25s, transform .25s';
+                    toast.style.opacity = '0';
+                    toast.style.transform = 'translateY(-6px)';
+                    setTimeout(function () { toast.remove(); }, 250);
+                }
+                toast.querySelector('.toast-close').addEventListener('click', hide);
+                setTimeout(hide, 6000 + i * 400);
             });
         })();
     </script>
+    {% block extra_js %}{% endblock %}
 </body>
 </html>

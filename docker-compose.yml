@@ -30,5 +30,14 @@ services:
         condition: service_healthy
     user: root
 
+  # Rebuilds static/css/app.css whenever a template or static/src/app.css changes.
+  css:
+    build: .
+    command: sh scripts/watch_css.sh
+    volumes:
+      - .:/app
+    user: root
+    tty: true
+
 volumes:
   pgdata:

@@ -1,29 +1,39 @@
 {% if cart_lines %}
+    <ul class="divide-y divide-line">
     {% for line in cart_lines %}
-        <div class="cart-line">
-            <div class="flex-grow-1">
-                <div class="line-name">{{ line.name }}</div>
-                <div class="line-meta">{{ line.unit }}</div>
+        <li class="flex items-center gap-3 px-5 py-3">
+            <div class="min-w-0 flex-1">
+                <div class="truncate text-[13px] font-semibold text-ink">{{ line.name }}</div>
+                <div class="text-xs text-ink-3">{{ line.unit }}</div>
             </div>
-            <input type="number" step="0.01" min="0" class="qty-input" value="{{ line.quantity }}"
-                   aria-label="Quantity for {{ line.name }}"
-                   hx-post="{% url 'inventory:update_cart_line' %}"
-                   hx-vals='{"item_id": "{{ line.item_id }}"}'
-                   hx-trigger="change"
-                   hx-target="#cart-items"
-                   name="quantity">
-            <button class="btn btn-sm btn-link text-danger p-0 ms-2"
+            <div class="qty-stepper">
+                <button type="button" aria-label="Decrease {{ line.name }}"
+                        hx-post="{% url 'inventory:update_cart_line' %}"
+                        hx-vals='{"item_id": "{{ line.item_id }}", "quantity": "{{ line.quantity_minus }}"}'
+                        hx-target="#cart-items"><i data-lucide="minus"></i></button>
+                <input type="number" step="0.01" min="0" value="{{ line.quantity|floatformat:'-2' }}" name="quantity"
+                       aria-label="Quantity for {{ line.name }}"
+                       hx-post="{% url 'inventory:update_cart_line' %}"
+                       hx-vals='{"item_id": "{{ line.item_id }}"}'
+                       hx-trigger="change"
+                       hx-target="#cart-items">
+                <button type="button" aria-label="Increase {{ line.name }}"
+                        hx-post="{% url 'inventory:update_cart_line' %}"
+                        hx-vals='{"item_id": "{{ line.item_id }}", "quantity": "{{ line.quantity_plus }}"}'
+                        hx-target="#cart-items"><i data-lucide="plus"></i></button>
+            </div>
+            <button type="button" class="btn-icon-sm hover:bg-rose-500/10! hover:text-rose-600!"
                     aria-label="Remove {{ line.name }} from transfer"
                     hx-post="{% url 'inventory:remove_cart_line' %}"
                     hx-vals='{"item_id": "{{ line.item_id }}"}'
-                    hx-target="#cart-items">
-                <i class="bi bi-trash"></i>
-            </button>
-        </div>
+                    hx-target="#cart-items"><i data-lucide="trash-2" class="size-4"></i></button>
+        </li>
     {% endfor %}
+    </ul>
 {% else %}
-    <div class="cart-empty">
-        <i class="bi bi-arrow-left-right fs-2"></i>
-        <p class="mb-0 small">No items yet. Click an item to add it.</p>
+    <div class="empty py-14">
+        <div class="empty-icon"><i data-lucide="arrow-left-right"></i></div>
+        <div class="empty-title">Nothing to transfer yet</div>
+        <div class="empty-text">Tap an item on the left to add it.</div>
     </div>
 {% endif %}
