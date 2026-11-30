@@ -7,20 +7,20 @@
     <div class="stat">
         <div class="flex items-start justify-between">
             <div><div class="stat-label">Cash in</div><div class="stat-value text-emerald-600 dark:text-emerald-400">৳{{ cash_in|floatformat:"2g" }}</div></div>
-            <div class="stat-icon bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"><i data-lucide="arrow-down-right"></i></div>
+            <div class="stat-icon bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">{% icon "arrow-down-right" %}</div>
         </div>
     </div>
     <div class="stat">
         <div class="flex items-start justify-between">
             <div><div class="stat-label">Cash out</div><div class="stat-value text-rose-600 dark:text-rose-400">৳{{ cash_out|floatformat:"2g" }}</div></div>
-            <div class="stat-icon bg-rose-500/10 text-rose-600 dark:text-rose-400"><i data-lucide="arrow-up-right"></i></div>
+            <div class="stat-icon bg-rose-500/10 text-rose-600 dark:text-rose-400">{% icon "arrow-up-right" %}</div>
         </div>
     </div>
     <div class="relative overflow-hidden rounded-2xl bg-linear-to-br from-brand-500 via-brand-600 to-violet-700 p-5 text-white shadow-glow">
         <div class="pointer-events-none absolute -top-10 -right-10 size-36 rounded-full bg-white/10 blur-2xl"></div>
         <div class="relative flex items-start justify-between">
             <div><div class="text-[12px] font-semibold text-white/70">Net cash</div><div class="mt-2 font-display text-[26px] leading-none font-bold tracking-tight tabular-nums">৳{{ net_cash|floatformat:"2g" }}</div></div>
-            <div class="grid size-11 place-items-center rounded-xl bg-white/15 ring-1 ring-white/20"><i data-lucide="wallet" class="size-5"></i></div>
+            <div class="grid size-11 place-items-center rounded-xl bg-white/15 ring-1 ring-white/20">{% icon "wallet" "size-5" %}</div>
         </div>
     </div>
 </div>
@@ -45,7 +45,7 @@
                 <label class="label" for="filter-date-to">To</label>
                 <input type="date" id="filter-date-to" name="date_to" class="input input-sm" value="{{ date_to }}">
             </div>
-            <button class="btn-secondary btn-sm h-9"><i data-lucide="filter" class="size-3.5"></i> Apply</button>
+            <button class="btn-secondary btn-sm h-9">{% icon "filter" "size-3.5" %} Apply</button>
         </form>
         <div class="table-wrap">
             <table class="data-table">
@@ -57,7 +57,7 @@
                         <td>
                             <div class="flex items-center gap-3">
                                 <span class="grid size-8 shrink-0 place-items-center rounded-lg {% if e.entry_type == 'IN' %}bg-emerald-500/10 text-emerald-600 dark:text-emerald-400{% else %}bg-rose-500/10 text-rose-600 dark:text-rose-400{% endif %}">
-                                    <i data-lucide="{% if e.entry_type == 'IN' %}arrow-down-right{% else %}arrow-up-right{% endif %}" class="size-4"></i>
+                                    {% if e.entry_type == 'IN' %}{% icon "arrow-down-right" "size-4" %}{% else %}{% icon "arrow-up-right" "size-4" %}{% endif %}
                                 </span>
                                 <div class="min-w-0">
                                     <div class="truncate font-medium">{{ e.category|default:"Uncategorised" }}</div>
@@ -72,7 +72,7 @@
                 {% empty %}
                     <tr><td colspan="5" class="p-0!">
                         <div class="empty">
-                            <div class="empty-icon"><i data-lucide="notebook-text"></i></div>
+                            <div class="empty-icon">{% icon "notebook-text" %}</div>
                             <div class="empty-title">No entries in this range</div>
                             <div class="empty-text">Try widening the dates or choosing another warehouse.</div>
                         </div>
@@ -86,7 +86,7 @@
     <aside class="card xl:sticky xl:top-22">
         <div class="card-header">
             <div>
-                <h3 class="card-title"><i data-lucide="plus" class="size-4 text-ink-3"></i> Manual entry</h3>
+                <h3 class="card-title">{% icon "plus" "size-4 text-ink-3" %} Manual entry</h3>
                 <p class="mt-0.5 text-xs text-ink-3">Rent, utilities, other income…</p>
             </div>
         </div>
@@ -94,9 +94,9 @@
             {% csrf_token %}
             <div class="segmented grid-cols-2" role="radiogroup" aria-label="Entry type">
                 <input type="radio" name="entry_type" id="et-out" value="OUT" checked>
-                <label for="et-out"><i data-lucide="arrow-up-right" class="size-3.5 text-rose-500"></i> Expense</label>
+                <label for="et-out">{% icon "arrow-up-right" "size-3.5 text-rose-500" %} Expense</label>
                 <input type="radio" name="entry_type" id="et-in" value="IN">
-                <label for="et-in"><i data-lucide="arrow-down-right" class="size-3.5 text-emerald-500"></i> Income</label>
+                <label for="et-in">{% icon "arrow-down-right" "size-3.5 text-emerald-500" %} Income</label>
             </div>
             <div>
                 <label class="label" for="entry-amount">Amount</label>
@@ -126,7 +126,7 @@
                 <label class="label" for="entry-description">Description</label>
                 <input type="text" id="entry-description" name="description" class="input input-sm" placeholder="Optional">
             </div>
-            <button type="submit" class="btn-primary w-full"><i data-lucide="check" class="size-4"></i> Save entry</button>
+            <button type="submit" class="btn-primary w-full">{% icon "check" "size-4" %} Save entry</button>
         </form>
     </aside>
 </div>

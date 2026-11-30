@@ -4,10 +4,10 @@
 {% block content %}
 <div class="mx-auto max-w-2xl">
     <div class="mb-4 flex items-center justify-between gap-3 print:hidden">
-        <a href="{% url 'sales:pos' %}" class="btn-ghost btn-sm -ml-3"><i data-lucide="arrow-left" class="size-4"></i> Back to POS</a>
+        <a href="{% url 'sales:pos' %}" class="btn-ghost btn-sm -ml-3">{% icon "arrow-left" "size-4" %} Back to POS</a>
         <div class="flex gap-2">
-            <button type="button" onclick="window.print()" class="btn-secondary"><i data-lucide="printer" class="size-4"></i> Print</button>
-            <a href="{% url 'sales:pos' %}" class="btn-primary"><i data-lucide="plus" class="size-4"></i> New sale</a>
+            <button type="button" onclick="window.print()" class="btn-secondary">{% icon "printer" "size-4" %} Print</button>
+            <a href="{% url 'sales:pos' %}" class="btn-primary">{% icon "plus" "size-4" %} New sale</a>
         </div>
     </div>
 
@@ -17,12 +17,12 @@
             <div class="pointer-events-none absolute -top-16 -right-10 size-56 rounded-full bg-white/10 blur-2xl print:hidden"></div>
             <div class="relative flex items-start justify-between gap-4">
                 <div>
-                    <div class="flex items-center gap-2 text-sm font-semibold text-white/80 print:text-ink-2"><i data-lucide="store" class="size-4"></i> A2i ERP · {{ invoice.warehouse.name }}</div>
+                    <div class="flex items-center gap-2 text-sm font-semibold text-white/80 print:text-ink-2">{% icon "store" "size-4" %} A2i ERP · {{ invoice.warehouse.name }}</div>
                     <div class="mt-3 font-display text-[26px] font-extrabold tracking-tight">Sales invoice</div>
                     <div class="num mt-0.5 text-sm text-white/75 print:text-ink-3">{{ invoice.invoice_no }}</div>
                 </div>
                 <span class="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold ring-1 ring-white/25 print:ring-line">
-                    <i data-lucide="badge-check" class="size-3.5"></i> {{ invoice.get_status_display }}
+                    {% icon "badge-check" "size-3.5" %} {{ invoice.get_status_display }}
                 </span>
             </div>
         </div>

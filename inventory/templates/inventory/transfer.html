@@ -6,7 +6,7 @@
     <section class="min-w-0">
         <div class="card flex flex-col gap-3 p-3 sm:flex-row">
             <div class="relative sm:w-56">
-                <i data-lucide="warehouse" class="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-ink-3"></i>
+                {% icon "warehouse" "pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-ink-3" %}
                 <!-- form= ties this to the checkout form, so the source sent is always the one shown. -->
                 <select id="from-warehouse-select" name="from_warehouse_id" form="transfer-form" class="input pl-10" aria-label="Source warehouse"
                         hx-get="{% url 'inventory:set_from_warehouse' %}"
@@ -18,7 +18,7 @@
                 </select>
             </div>
             <div class="input-group flex-1">
-                <i data-lucide="search"></i>
+                {% icon "search" %}
                 <input type="text" name="q" class="input" placeholder="Search item to transfer…" aria-label="Search item to transfer"
                        hx-get="{% url 'inventory:item_search' %}"
                        hx-trigger="keyup changed delay:300ms, load"
@@ -26,7 +26,7 @@
                        autocomplete="off" autofocus>
             </div>
         </div>
-        <p class="mt-3 flex items-center gap-1.5 px-1 text-xs text-ink-3"><i data-lucide="info" class="size-3.5"></i> Stock shown is what's available at the source warehouse.</p>
+        <p class="mt-3 flex items-center gap-1.5 px-1 text-xs text-ink-3">{% icon "info" "size-3.5" %} Stock shown is what's available at the source warehouse.</p>
         <div id="item-grid" class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"></div>
     </section>
 
@@ -34,7 +34,7 @@
         <div class="card flex flex-col overflow-hidden lg:max-h-[calc(100vh-7.5rem)]">
             <div class="card-header bg-surface-2/60">
                 <div class="card-title">
-                    <span class="grid size-8 place-items-center rounded-lg bg-linear-to-br from-sky-500 to-brand-600 text-white shadow-glow"><i data-lucide="arrow-left-right" class="size-4"></i></span>
+                    <span class="grid size-8 place-items-center rounded-lg bg-linear-to-br from-sky-500 to-brand-600 text-white shadow-glow">{% icon "arrow-left-right" "size-4" %}</span>
                     Transfer items
                 </div>
             </div>
@@ -46,7 +46,7 @@
                 <div>
                     <label class="label" for="to-warehouse-select">Destination</label>
                     <div class="relative">
-                        <i data-lucide="warehouse" class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-3"></i>
+                        {% icon "warehouse" "pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-3" %}
                         <select id="to-warehouse-select" name="to_warehouse_id" class="input input-sm pl-9" required>
                             <option value="">Select destination…</option>
                             {% for w in warehouses %}
@@ -62,7 +62,7 @@
                     <input type="text" id="transfer-note" name="note" class="input input-sm" placeholder="Optional — e.g. weekly restock">
                 </div>
                 <button type="submit" class="btn-primary btn-lg w-full">
-                    <i data-lucide="circle-check" class="size-5"></i> Complete transfer
+                    {% icon "circle-check" "size-5" %} Complete transfer
                 </button>
             </form>
         </div>

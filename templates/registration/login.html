@@ -11,14 +11,14 @@
 
         <div class="relative flex items-center gap-3">
             <div class="grid size-10 place-items-center rounded-xl bg-linear-to-br from-brand-400 via-brand-500 to-violet-600 shadow-glow ring-1 ring-white/20">
-                <i data-lucide="store" class="size-5"></i>
+                {% icon "store" "size-5" %}
             </div>
             <span class="font-display text-lg font-bold tracking-tight">A2i ERP</span>
         </div>
 
         <div class="relative my-auto max-w-lg">
             <span class="inline-flex items-center gap-2 rounded-full bg-white/5 px-3 py-1 text-xs font-medium text-slate-300 ring-1 ring-white/10">
-                <i data-lucide="sparkles" class="size-3.5 text-brand-400"></i> Now with an AI assistant
+                {% icon "sparkles" "size-3.5 text-brand-400" %} Now with an AI assistant
             </span>
             <h2 class="mt-6 font-display text-[42px] leading-[1.08] font-extrabold tracking-tight text-white">
                 Run every counter, store &amp; warehouse
@@ -30,22 +30,22 @@
 
             <div class="mt-10 grid grid-cols-2 gap-3">
                 <div class="rounded-2xl bg-white/[0.04] p-4 ring-1 ring-white/10 backdrop-blur">
-                    <i data-lucide="shopping-cart" class="size-5 text-brand-400"></i>
+                    {% icon "shopping-cart" "size-5 text-brand-400" %}
                     <div class="mt-3 text-sm font-semibold">Fast POS</div>
                     <div class="mt-0.5 text-xs text-slate-400">Bill in seconds, cash or credit</div>
                 </div>
                 <div class="rounded-2xl bg-white/[0.04] p-4 ring-1 ring-white/10 backdrop-blur">
-                    <i data-lucide="boxes" class="size-5 text-violet-400"></i>
+                    {% icon "boxes" "size-5 text-violet-400" %}
                     <div class="mt-3 text-sm font-semibold">Live stock</div>
                     <div class="mt-0.5 text-xs text-slate-400">Every warehouse, every item</div>
                 </div>
                 <div class="rounded-2xl bg-white/[0.04] p-4 ring-1 ring-white/10 backdrop-blur">
-                    <i data-lucide="hand-coins" class="size-5 text-emerald-400"></i>
+                    {% icon "hand-coins" "size-5 text-emerald-400" %}
                     <div class="mt-3 text-sm font-semibold">Khata &amp; dues</div>
                     <div class="mt-0.5 text-xs text-slate-400">Know who owes what</div>
                 </div>
                 <div class="rounded-2xl bg-white/[0.04] p-4 ring-1 ring-white/10 backdrop-blur">
-                    <i data-lucide="scan-line" class="size-5 text-fuchsia-400"></i>
+                    {% icon "scan-line" "size-5 text-fuchsia-400" %}
                     <div class="mt-3 text-sm font-semibold">Scan receipts</div>
                     <div class="mt-0.5 text-xs text-slate-400">AI fills in purchases</div>
                 </div>
@@ -57,15 +57,15 @@
 
     <!-- Form -->
     <section class="relative flex items-center justify-center px-6 py-12 sm:px-12">
-        <button type="button" id="theme-toggle-login" class="btn-icon absolute top-5 right-5" aria-label="Toggle dark mode">
-            <i data-lucide="moon" class="dark:hidden"></i>
-            <i data-lucide="sun" class="hidden dark:block"></i>
+        <button type="button" id="theme-toggle-login" data-theme-toggle class="btn-icon absolute top-5 right-5" aria-label="Toggle dark mode">
+            {% icon "moon" "dark:hidden" %}
+            {% icon "sun" "hidden dark:block" %}
         </button>
 
         <div class="w-full max-w-sm animate-fade-up">
             <div class="mb-8 flex items-center gap-3 lg:hidden">
                 <div class="grid size-10 place-items-center rounded-xl bg-linear-to-br from-brand-400 via-brand-500 to-violet-600 text-white shadow-glow">
-                    <i data-lucide="store" class="size-5"></i>
+                    {% icon "store" "size-5" %}
                 </div>
                 <span class="font-display text-lg font-bold tracking-tight">A2i ERP</span>
             </div>
@@ -75,7 +75,7 @@
 
             {% if form.errors %}
             <div class="mt-6 flex items-start gap-3 rounded-xl border border-rose-500/20 bg-rose-500/5 p-3.5 text-[13px] text-rose-700 dark:text-rose-300">
-                <i data-lucide="circle-alert" class="mt-px size-4"></i>
+                {% icon "circle-alert" "mt-px size-4" %}
                 <span>That username and password don't match. Too many failed attempts will lock the account for an hour.</span>
             </div>
             {% endif %}
@@ -85,32 +85,26 @@
                 <div>
                     <label class="label" for="id-username">Username</label>
                     <div class="input-group">
-                        <i data-lucide="user"></i>
+                        {% icon "user" %}
                         <input type="text" id="id-username" name="username" class="input input-lg" placeholder="Your username" autocomplete="username" autofocus required>
                     </div>
                 </div>
                 <div>
                     <label class="label" for="id-password">Password</label>
                     <div class="input-group">
-                        <i data-lucide="lock"></i>
+                        {% icon "lock" %}
                         <input type="password" id="id-password" name="password" class="input input-lg" placeholder="••••••••" autocomplete="current-password" required>
                     </div>
                 </div>
                 <button type="submit" class="btn-primary btn-lg w-full">
-                    Sign in <i data-lucide="arrow-right" class="size-4"></i>
+                    Sign in {% icon "arrow-right" "size-4" %}
                 </button>
             </form>
 
             <p class="mt-8 flex items-center justify-center gap-1.5 text-xs text-ink-3">
-                <i data-lucide="shield-check" class="size-3.5"></i> Protected with login throttling &amp; audit history
+                {% icon "shield-check" "size-3.5" %} Protected with login throttling &amp; audit history
             </p>
         </div>
     </section>
 </div>
-<script>
-    document.getElementById('theme-toggle-login').addEventListener('click', function () {
-        var dark = document.documentElement.classList.toggle('dark');
-        localStorage.setItem('theme', dark ? 'dark' : 'light');
-    });
-</script>
 {% endblock %}

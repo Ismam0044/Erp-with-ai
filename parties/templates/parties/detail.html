@@ -2,7 +2,7 @@
 {% block title %}{{ party.name }} · A2i ERP{% endblock %}
 {% block page_title %}{{ party.name }}{% endblock %}
 {% block content %}
-<a href="{% url 'parties:list' %}" class="btn-ghost btn-sm -ml-3 mb-4"><i data-lucide="arrow-left" class="size-4"></i> All parties</a>
+<a href="{% url 'parties:list' %}" class="btn-ghost btn-sm -ml-3 mb-4">{% icon "arrow-left" "size-4" %} All parties</a>
 
 <div class="grid items-start gap-6 lg:grid-cols-[1fr_360px]">
     <div class="space-y-6">
@@ -15,9 +15,9 @@
                 <div class="min-w-0 flex-1">
                     <h2 class="truncate font-display text-xl font-bold">{{ party.name }}</h2>
                     <div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-ink-3">
-                        <span class="flex items-center gap-1.5"><i data-lucide="{% if party.type == 'SUPPLIER' %}building-2{% else %}user{% endif %}" class="size-3.5"></i>{{ party.get_type_display }}</span>
-                        <span class="num flex items-center gap-1.5"><i data-lucide="phone" class="size-3.5"></i>{{ party.phone|default:"No phone" }}</span>
-                        {% if party.address %}<span class="flex items-center gap-1.5"><i data-lucide="map-pin" class="size-3.5"></i>{{ party.address }}</span>{% endif %}
+                        <span class="flex items-center gap-1.5">{% if party.type == 'SUPPLIER' %}{% icon "building-2" "size-3.5" %}{% else %}{% icon "user" "size-3.5" %}{% endif %}{{ party.get_type_display }}</span>
+                        <span class="num flex items-center gap-1.5">{% icon "phone" "size-3.5" %}{{ party.phone|default:"No phone" }}</span>
+                        {% if party.address %}<span class="flex items-center gap-1.5">{% icon "map-pin" "size-3.5" %}{{ party.address }}</span>{% endif %}
                     </div>
                 </div>
                 <div class="rounded-2xl px-5 py-4 sm:text-right {% if balance > 0 %}bg-rose-500/8 ring-1 ring-rose-500/15{% elif balance < 0 %}bg-emerald-500/8 ring-1 ring-emerald-500/15{% else %}bg-surface-3{% endif %}">
@@ -35,7 +35,7 @@
         <!-- Ledger -->
         <section class="card overflow-hidden">
             <div class="card-header">
-                <h3 class="card-title"><i data-lucide="scroll-text" class="size-4 text-ink-3"></i> Ledger history</h3>
+                <h3 class="card-title">{% icon "scroll-text" "size-4 text-ink-3" %} Ledger history</h3>
                 <span class="badge-slate num">{{ history|length }} entr{{ history|length|pluralize:"y,ies" }}</span>
             </div>
             <div class="table-wrap">
@@ -56,7 +56,7 @@
                     {% empty %}
                         <tr><td colspan="5" class="p-0!">
                             <div class="empty">
-                                <div class="empty-icon"><i data-lucide="scroll-text"></i></div>
+                                <div class="empty-icon">{% icon "scroll-text" %}</div>
                                 <div class="empty-title">No transactions yet</div>
                                 <div class="empty-text">Credit sales, purchases and payments will appear here.</div>
                             </div>
@@ -70,14 +70,14 @@
 
     <!-- Record transaction -->
     <aside class="card lg:sticky lg:top-22">
-        <div class="card-header"><h3 class="card-title"><i data-lucide="hand-coins" class="size-4 text-ink-3"></i> Record transaction</h3></div>
+        <div class="card-header"><h3 class="card-title">{% icon "hand-coins" "size-4 text-ink-3" %} Record transaction</h3></div>
         <form method="post" action="{% url 'parties:record_transaction' party.pk %}" class="card-body space-y-4">
             {% csrf_token %}
             <div class="segmented grid-cols-2" role="radiogroup" aria-label="Transaction type">
                 <input type="radio" name="voucher_type" id="vt-receipt" value="RECEIPT" checked>
-                <label for="vt-receipt"><i data-lucide="arrow-down-right" class="size-3.5 text-emerald-500"></i> Collect due</label>
+                <label for="vt-receipt">{% icon "arrow-down-right" "size-3.5 text-emerald-500" %} Collect due</label>
                 <input type="radio" name="voucher_type" id="vt-payment" value="PAYMENT">
-                <label for="vt-payment"><i data-lucide="arrow-up-right" class="size-3.5 text-rose-500"></i> Pay out</label>
+                <label for="vt-payment">{% icon "arrow-up-right" "size-3.5 text-rose-500" %} Pay out</label>
             </div>
             <div>
                 <label class="label" for="txn-amount">Amount</label>
@@ -101,7 +101,7 @@
                     {% for w in warehouses %}<option value="{{ w.id }}">{{ w.name }}</option>{% endfor %}
                 </select>
             </div>
-            <button type="submit" class="btn-primary w-full"><i data-lucide="check" class="size-4"></i> Save transaction</button>
+            <button type="submit" class="btn-primary w-full">{% icon "check" "size-4" %} Save transaction</button>
         </form>
     </aside>
 </div>

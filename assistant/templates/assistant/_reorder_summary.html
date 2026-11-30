@@ -1,7 +1,7 @@
 {% load chat_format %}{% if summary %}
 <div class="relative mb-6 overflow-hidden rounded-2xl border border-brand-500/20 bg-linear-to-br from-brand-500/10 via-violet-500/5 to-transparent p-5 animate-fade-up">
     <div class="flex items-start gap-3">
-        <div class="grid size-9 shrink-0 place-items-center rounded-xl bg-linear-to-br from-brand-500 to-violet-600 text-white shadow-glow"><i data-lucide="sparkles" class="size-4"></i></div>
+        <div class="grid size-9 shrink-0 place-items-center rounded-xl bg-linear-to-br from-brand-500 to-violet-600 text-white shadow-glow">{% icon "sparkles" "size-4" %}</div>
         <div>
             <div class="font-display text-sm font-bold">AI summary</div>
             <div class="mt-1 space-y-2 text-sm leading-relaxed text-ink-2">{{ summary|chat_markdown }}</div>
@@ -10,7 +10,7 @@
 </div>
 {% elif error %}
 <div class="mb-6 flex items-start gap-3 rounded-2xl border border-rose-500/20 bg-rose-500/5 p-4 text-[13px] text-rose-700 dark:text-rose-300">
-    <i data-lucide="circle-alert" class="mt-px size-4"></i>
+    {% icon "circle-alert" "mt-px size-4" %}
     <div><span class="font-semibold">AI summary failed.</span> <span class="opacity-80">{{ error|truncatechars:300 }}</span></div>
 </div>
 {% endif %}

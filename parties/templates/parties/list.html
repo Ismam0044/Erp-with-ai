@@ -8,7 +8,7 @@
         <p class="mt-0.5 text-sm text-ink-3">Running khata balance for every party. Red means they owe you; green means you owe them.</p>
     </div>
     <form method="get" class="input-group w-full sm:w-80">
-        <i data-lucide="search"></i>
+        {% icon "search" %}
         <input type="text" name="q" class="input" placeholder="Search by name…" aria-label="Search parties by name" value="{{ q }}">
     </form>
 </div>
@@ -30,9 +30,9 @@
                         </a>
                     </td>
                     <td>
-                        {% if row.party.type == 'SUPPLIER' %}<span class="badge-slate"><i data-lucide="building-2"></i>Supplier</span>
-                        {% elif row.party.type == 'BOTH' %}<span class="badge-slate"><i data-lucide="layers"></i>Both</span>
-                        {% else %}<span class="badge-slate"><i data-lucide="user"></i>Customer</span>{% endif %}
+                        {% if row.party.type == 'SUPPLIER' %}<span class="badge-slate">{% icon "building-2" %}Supplier</span>
+                        {% elif row.party.type == 'BOTH' %}<span class="badge-slate">{% icon "layers" %}Both</span>
+                        {% else %}<span class="badge-slate">{% icon "user" %}Customer</span>{% endif %}
                     </td>
                     <td class="num text-ink-2">{{ row.party.phone|default:"—" }}</td>
                     <td class="num text-right">
@@ -40,13 +40,13 @@
                         <div class="text-[11px] font-medium text-ink-3">{% if row.balance > 0 %}Owes you{% elif row.balance < 0 %}You owe{% else %}Settled{% endif %}</div>
                     </td>
                     <td class="w-0 text-right">
-                        <a href="{% url 'parties:detail' row.party.pk %}" class="btn-ghost btn-sm">Ledger <i data-lucide="chevron-right" class="size-3.5"></i></a>
+                        <a href="{% url 'parties:detail' row.party.pk %}" class="btn-ghost btn-sm">Ledger {% icon "chevron-right" "size-3.5" %}</a>
                     </td>
                 </tr>
             {% empty %}
                 <tr><td colspan="5" class="p-0!">
                     <div class="empty">
-                        <div class="empty-icon"><i data-lucide="users"></i></div>
+                        <div class="empty-icon">{% icon "users" %}</div>
                         <div class="empty-title">{% if q %}No parties match “{{ q }}”{% else %}No parties yet{% endif %}</div>
                         <div class="empty-text">Add customers and suppliers from the admin panel.</div>
                     </div>

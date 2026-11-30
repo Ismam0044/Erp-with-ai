@@ -267,3 +267,29 @@ class CollectStaticTests(TestCase):
         from django.core.management import call_command
         with override_settings(STATIC_ROOT=tempfile.mkdtemp()):
             call_command("collectstatic", interactive=False, verbosity=0)
+
+
+class PerformancePlumbingTests(BaseERPTest):
+    def test_icon_tag_renders_inline_svg_and_rejects_unknown_names(self):
+        from django.template import Context, Template, TemplateSyntaxError
+        html = Template('{% icon "plus" "size-4" id="x" %}').render(Context())
+        self.assertIn('<svg', html)
+        self.assertIn('class="lucide lucide-plus size-4"', html)
+        self.assertIn('id="x"', html)
+        with self.assertRaises(TemplateSyntaxError):
+            Template('{% icon "no-such-icon" %}').render(Context())
+
+    def test_server_timing_header(self):
+        self.login(self.owner)
+        response = self.client.get(reverse("dashboard"))
+        self.assertRegex(response["Server-Timing"], r'app;dur=[\d.]+.*db;dur=[\d.]+;desc="\d+ queries"')
+
+    def test_no_third_party_or_lucide_js_left(self):
+        import glob
+        for path in glob.glob("**/templates/**/*.html", recursive=True):
+            if path.startswith(("venv", "staticfiles")):
+                continue
+            content = open(path, encoding="utf-8").read()
+            self.assertNotIn("data-lucide", content, path)
+            self.assertNotIn("unpkg.com", content, path)
+            self.assertNotIn("fonts.googleapis.com", content, path)

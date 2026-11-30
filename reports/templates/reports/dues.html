@@ -2,14 +2,14 @@
 {% block title %}Dues · A2i ERP{% endblock %}
 {% block page_title %}Dues report{% endblock %}
 {% block content %}
-<a href="{% url 'reports:index' %}" class="btn-ghost btn-sm -ml-3 mb-4"><i data-lucide="arrow-left" class="size-4"></i> Reports</a>
+<a href="{% url 'reports:index' %}" class="btn-ghost btn-sm -ml-3 mb-4">{% icon "arrow-left" "size-4" %} Reports</a>
 
 <div class="grid items-start gap-6 lg:grid-cols-2">
     <section class="card overflow-hidden">
         <div class="relative overflow-hidden border-b border-line bg-linear-to-br from-rose-500/10 via-transparent to-transparent p-5">
             <div class="flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
-                    <div class="stat-icon bg-rose-500/10 text-rose-600 dark:text-rose-400"><i data-lucide="arrow-down-right"></i></div>
+                    <div class="stat-icon bg-rose-500/10 text-rose-600 dark:text-rose-400">{% icon "arrow-down-right" %}</div>
                     <div>
                         <h3 class="font-display font-bold">Receivables</h3>
                         <p class="text-xs text-ink-3">Customers owe the shop</p>
@@ -24,10 +24,10 @@
                 <span class="grid size-9 shrink-0 place-items-center rounded-full bg-rose-500/10 font-display text-xs font-bold text-rose-700 dark:text-rose-300">{{ row.party.name|slice:":2"|upper }}</span>
                 <span class="min-w-0 flex-1 truncate font-medium">{{ row.party.name }}</span>
                 <span class="num font-semibold text-rose-600 dark:text-rose-400">৳{{ row.balance|floatformat:"2g" }}</span>
-                <i data-lucide="chevron-right" class="size-4 text-ink-3"></i>
+                {% icon "chevron-right" "size-4 text-ink-3" %}
             </a></li>
             {% empty %}
-            <li class="empty"><div class="empty-icon"><i data-lucide="badge-check"></i></div><div class="empty-title">No receivables</div><div class="empty-text">Nobody owes the shop right now.</div></li>
+            <li class="empty"><div class="empty-icon">{% icon "badge-check" %}</div><div class="empty-title">No receivables</div><div class="empty-text">Nobody owes the shop right now.</div></li>
             {% endfor %}
         </ul>
     </section>
@@ -35,7 +35,7 @@
         <div class="relative overflow-hidden border-b border-line bg-linear-to-br from-emerald-500/10 via-transparent to-transparent p-5">
             <div class="flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
-                    <div class="stat-icon bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"><i data-lucide="arrow-up-right"></i></div>
+                    <div class="stat-icon bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">{% icon "arrow-up-right" %}</div>
                     <div>
                         <h3 class="font-display font-bold">Payables</h3>
                         <p class="text-xs text-ink-3">The shop owes suppliers</p>
@@ -50,10 +50,10 @@
                 <span class="grid size-9 shrink-0 place-items-center rounded-full bg-emerald-500/10 font-display text-xs font-bold text-emerald-700 dark:text-emerald-300">{{ row.party.name|slice:":2"|upper }}</span>
                 <span class="min-w-0 flex-1 truncate font-medium">{{ row.party.name }}</span>
                 <span class="num font-semibold text-emerald-600 dark:text-emerald-400">৳{{ row.balance|floatformat:"2g"|cut:"-" }}</span>
-                <i data-lucide="chevron-right" class="size-4 text-ink-3"></i>
+                {% icon "chevron-right" "size-4 text-ink-3" %}
             </a></li>
             {% empty %}
-            <li class="empty"><div class="empty-icon"><i data-lucide="badge-check"></i></div><div class="empty-title">No payables</div><div class="empty-text">The shop doesn't owe any supplier.</div></li>
+            <li class="empty"><div class="empty-icon">{% icon "badge-check" %}</div><div class="empty-title">No payables</div><div class="empty-text">The shop doesn't owe any supplier.</div></li>
             {% endfor %}
         </ul>
     </section>

@@ -9,23 +9,23 @@
            class="group relative flex cursor-pointer flex-col items-center justify-center overflow-hidden rounded-3xl border-2 border-dashed border-line-strong bg-surface px-6 py-12 text-center transition hover:border-brand-500 hover:bg-brand-500/[0.03] [&.is-dragging]:border-brand-500 [&.is-dragging]:bg-brand-500/5">
         <div class="pointer-events-none absolute -top-20 left-1/2 size-72 -translate-x-1/2 rounded-full bg-brand-500/10 blur-3xl"></div>
         <div class="relative grid size-16 place-items-center rounded-2xl bg-linear-to-br from-brand-500 to-violet-600 text-white shadow-glow transition group-hover:scale-105">
-            <i data-lucide="scan-line" class="size-7"></i>
+            {% icon "scan-line" "size-7" %}
         </div>
         <h2 class="relative mt-5 font-display text-lg font-bold">Drop a supplier invoice here</h2>
         <p class="relative mt-1 max-w-md text-sm text-ink-3">or <span class="font-semibold text-brand-600 dark:text-brand-400">browse</span> for a photo. AI reads the supplier, items and prices, then you review everything before it's saved.</p>
-        <div id="file-name" class="relative mt-4 hidden items-center gap-2 rounded-full bg-surface-3 px-3 py-1 text-xs font-semibold text-ink-2"><i data-lucide="image" class="size-3.5"></i><span></span></div>
+        <div id="file-name" class="relative mt-4 hidden items-center gap-2 rounded-full bg-surface-3 px-3 py-1 text-xs font-semibold text-ink-2">{% icon "image" "size-3.5" %}<span></span></div>
         <input type="file" id="id-image" name="image" accept="image/*" class="sr-only" required>
     </label>
     <div class="mt-3 flex justify-end">
         <button type="submit" id="scan-submit" class="btn-primary" disabled>
-            <i data-lucide="sparkles" class="size-4"></i> <span>Scan with AI</span>
+            {% icon "sparkles" "size-4" %} <span>Scan with AI</span>
         </button>
     </div>
 </form>
 
 <!-- History -->
 <section class="card overflow-hidden">
-    <div class="card-header"><h3 class="card-title"><i data-lucide="history" class="size-4 text-ink-3"></i> Recent scans</h3></div>
+    <div class="card-header"><h3 class="card-title">{% icon "history" "size-4 text-ink-3" %} Recent scans</h3></div>
     <div class="table-wrap">
         <table class="data-table">
             <thead><tr><th>Uploaded</th><th>Status</th><th>By</th><th>Purchase</th><th></th></tr></thead>
@@ -34,21 +34,21 @@
                 <tr>
                     <td class="num whitespace-nowrap text-ink-2">{{ r.created_at|date:"j M Y, g:i A" }}</td>
                     <td>
-                        {% if r.status == "PENDING" %}<span class="badge-amber"><i data-lucide="clock"></i>Pending review</span>
-                        {% elif r.status == "CONVERTED" %}<span class="badge-green"><i data-lucide="circle-check"></i>Converted</span>
-                        {% elif r.status == "FAILED" %}<span class="badge-red"><i data-lucide="circle-alert"></i>Failed</span>
+                        {% if r.status == "PENDING" %}<span class="badge-amber">{% icon "clock" %}Pending review</span>
+                        {% elif r.status == "CONVERTED" %}<span class="badge-green">{% icon "circle-check" %}Converted</span>
+                        {% elif r.status == "FAILED" %}<span class="badge-red">{% icon "circle-alert" %}Failed</span>
                         {% else %}<span class="badge-slate">Discarded</span>{% endif %}
                     </td>
                     <td class="text-ink-2">{{ r.uploaded_by.username }}</td>
                     <td>{% if r.purchase_invoice %}<a href="{% url 'purchase:detail' r.purchase_invoice.pk %}" class="num font-semibold text-brand-600 hover:underline dark:text-brand-400">{{ r.purchase_invoice.invoice_no }}</a>{% else %}<span class="text-ink-3">—</span>{% endif %}</td>
                     <td class="w-0 text-right">
-                        {% if r.status == "PENDING" %}<a href="{% url 'assistant:scan_review' r.pk %}" class="btn-secondary btn-sm">Review <i data-lucide="chevron-right" class="size-3.5"></i></a>{% endif %}
+                        {% if r.status == "PENDING" %}<a href="{% url 'assistant:scan_review' r.pk %}" class="btn-secondary btn-sm">Review {% icon "chevron-right" "size-3.5" %}</a>{% endif %}
                     </td>
                 </tr>
             {% empty %}
                 <tr><td colspan="5" class="p-0!">
                     <div class="empty">
-                        <div class="empty-icon"><i data-lucide="receipt-text"></i></div>
+                        <div class="empty-icon">{% icon "receipt-text" %}</div>
                         <div class="empty-title">No scans yet</div>
                         <div class="empty-text">Upload your first supplier invoice above.</div>
                     </div>

@@ -2,13 +2,13 @@
 {% block title %}Review scan · A2i ERP{% endblock %}
 {% block page_title %}Review scanned receipt{% endblock %}
 {% block content %}
-<a href="{% url 'assistant:scan_list' %}" class="btn-ghost btn-sm -ml-3 mb-4"><i data-lucide="arrow-left" class="size-4"></i> All scans</a>
+<a href="{% url 'assistant:scan_list' %}" class="btn-ghost btn-sm -ml-3 mb-4">{% icon "arrow-left" "size-4" %} All scans</a>
 
 <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
     <!-- Image -->
     <section class="card overflow-hidden lg:sticky lg:top-22">
-        <div class="card-header"><h3 class="card-title"><i data-lucide="image" class="size-4 text-ink-3"></i> Original</h3>
-            <a href="{{ receipt.image.url }}" target="_blank" rel="noopener" class="btn-ghost btn-sm">Full size <i data-lucide="arrow-up-right" class="size-3.5"></i></a>
+        <div class="card-header"><h3 class="card-title">{% icon "image" "size-4 text-ink-3" %} Original</h3>
+            <a href="{{ receipt.image.url }}" target="_blank" rel="noopener" hx-boost="false" class="btn-ghost btn-sm">Full size {% icon "arrow-up-right" "size-3.5" %}</a>
         </div>
         <div class="bg-surface-3 p-3">
             <img src="{{ receipt.image.url }}" alt="Scanned receipt" class="mx-auto max-h-[70vh] w-auto rounded-xl shadow-card">
@@ -19,7 +19,7 @@
     <section class="card">
         <div class="card-header">
             <div>
-                <h3 class="card-title"><i data-lucide="sparkles" class="size-4 text-brand-500"></i> Extracted by AI</h3>
+                <h3 class="card-title">{% icon "sparkles" "size-4 text-brand-500" %} Extracted by AI</h3>
                 <p class="mt-0.5 text-xs text-ink-3">Check and correct anything before it becomes a purchase.</p>
             </div>
         </div>
@@ -28,7 +28,7 @@
             {% csrf_token %}
             {% if extracted_supplier %}
             <div class="flex items-start gap-3 rounded-xl border border-brand-500/20 bg-brand-500/5 p-3.5 text-[13px]">
-                <i data-lucide="info" class="mt-0.5 size-4 text-brand-500"></i>
+                {% icon "info" "mt-0.5 size-4 text-brand-500" %}
                 <div>AI read the supplier as <span class="font-semibold">{{ extracted_supplier }}</span>{% if extracted_date %}, dated <span class="num font-semibold">{{ extracted_date }}</span>{% endif %}. Pick the matching supplier below — create it in Admin first if it's new.</div>
             </div>
             {% endif %}
@@ -71,7 +71,7 @@
                     {% empty %}
                         <tr><td colspan="3" class="p-0!">
                             <div class="empty">
-                                <div class="empty-icon"><i data-lucide="file-question"></i></div>
+                                <div class="empty-icon">{% icon "file-question" %}</div>
                                 <div class="empty-title">No line items found</div>
                                 <div class="empty-text">Discard this scan and try a clearer, well-lit photo.</div>
                             </div>
@@ -91,7 +91,7 @@
 
             <div class="flex flex-col-reverse gap-2 border-t border-line pt-5 sm:flex-row sm:justify-end">
                 <button type="submit" form="discard-form" class="btn-ghost">Discard scan</button>
-                <button type="submit" class="btn-primary"><i data-lucide="circle-check" class="size-4"></i> Confirm &amp; create purchase</button>
+                <button type="submit" class="btn-primary">{% icon "circle-check" "size-4" %} Confirm &amp; create purchase</button>
             </div>
         </form>
         <form id="discard-form" method="post" action="{% url 'assistant:scan_discard' receipt.pk %}" class="hidden">{% csrf_token %}</form>

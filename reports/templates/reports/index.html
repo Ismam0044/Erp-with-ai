@@ -9,28 +9,28 @@
 <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
     {% url 'reports:daily_sales' as u1 %}{% url 'reports:low_stock' as u2 %}{% url 'reports:dues' as u3 %}{% url 'accounts:cash_book' as u4 %}
     <a href="{{ u1 }}" class="card-link group flex flex-col">
-        <div class="stat-icon bg-linear-to-br from-brand-500 to-violet-600 text-white shadow-glow"><i data-lucide="chart-column"></i></div>
+        <div class="stat-icon bg-linear-to-br from-brand-500 to-violet-600 text-white shadow-glow">{% icon "chart-column" %}</div>
         <h3 class="mt-5 font-display text-base font-bold">Daily sales</h3>
         <p class="mt-1 text-[13px] text-ink-3">Every invoice for a day, by warehouse, with totals collected and due.</p>
-        <div class="mt-auto flex items-center gap-1 pt-5 text-[13px] font-semibold text-brand-600 dark:text-brand-400">Open report <i data-lucide="arrow-right" class="size-4 transition group-hover:translate-x-0.5"></i></div>
+        <div class="mt-auto flex items-center gap-1 pt-5 text-[13px] font-semibold text-brand-600 dark:text-brand-400">Open report {% icon "arrow-right" "size-4 transition group-hover:translate-x-0.5" %}</div>
     </a>
     <a href="{{ u2 }}" class="card-link group flex flex-col">
-        <div class="stat-icon bg-linear-to-br from-amber-400 to-orange-500 text-white shadow-[0_8px_24px_-8px_rgb(245_158_11/0.6)]"><i data-lucide="triangle-alert"></i></div>
+        <div class="stat-icon bg-linear-to-br from-amber-400 to-orange-500 text-white shadow-[0_8px_24px_-8px_rgb(245_158_11/0.6)]">{% icon "triangle-alert" %}</div>
         <h3 class="mt-5 font-display text-base font-bold">Low stock</h3>
         <p class="mt-1 text-[13px] text-ink-3">Items sitting at or below their reorder level, across warehouses.</p>
-        <div class="mt-auto flex items-center gap-1 pt-5 text-[13px] font-semibold text-brand-600 dark:text-brand-400">Open report <i data-lucide="arrow-right" class="size-4 transition group-hover:translate-x-0.5"></i></div>
+        <div class="mt-auto flex items-center gap-1 pt-5 text-[13px] font-semibold text-brand-600 dark:text-brand-400">Open report {% icon "arrow-right" "size-4 transition group-hover:translate-x-0.5" %}</div>
     </a>
     <a href="{{ u3 }}" class="card-link group flex flex-col">
-        <div class="stat-icon bg-linear-to-br from-rose-500 to-pink-600 text-white shadow-[0_8px_24px_-8px_rgb(244_63_94/0.6)]"><i data-lucide="hand-coins"></i></div>
+        <div class="stat-icon bg-linear-to-br from-rose-500 to-pink-600 text-white shadow-[0_8px_24px_-8px_rgb(244_63_94/0.6)]">{% icon "hand-coins" %}</div>
         <h3 class="mt-5 font-display text-base font-bold">Dues</h3>
         <p class="mt-1 text-[13px] text-ink-3">Who owes the shop, and who the shop owes — receivables vs payables.</p>
-        <div class="mt-auto flex items-center gap-1 pt-5 text-[13px] font-semibold text-brand-600 dark:text-brand-400">Open report <i data-lucide="arrow-right" class="size-4 transition group-hover:translate-x-0.5"></i></div>
+        <div class="mt-auto flex items-center gap-1 pt-5 text-[13px] font-semibold text-brand-600 dark:text-brand-400">Open report {% icon "arrow-right" "size-4 transition group-hover:translate-x-0.5" %}</div>
     </a>
     <a href="{{ u4 }}" class="card-link group flex flex-col">
-        <div class="stat-icon bg-linear-to-br from-emerald-500 to-teal-600 text-white shadow-[0_8px_24px_-8px_rgb(16_185_129/0.6)]"><i data-lucide="notebook-text"></i></div>
+        <div class="stat-icon bg-linear-to-br from-emerald-500 to-teal-600 text-white shadow-[0_8px_24px_-8px_rgb(16_185_129/0.6)]">{% icon "notebook-text" %}</div>
         <h3 class="mt-5 font-display text-base font-bold">Cash book</h3>
         <p class="mt-1 text-[13px] text-ink-3">Cash in and out by warehouse and date, plus manual expenses.</p>
-        <div class="mt-auto flex items-center gap-1 pt-5 text-[13px] font-semibold text-brand-600 dark:text-brand-400">Open report <i data-lucide="arrow-right" class="size-4 transition group-hover:translate-x-0.5"></i></div>
+        <div class="mt-auto flex items-center gap-1 pt-5 text-[13px] font-semibold text-brand-600 dark:text-brand-400">Open report {% icon "arrow-right" "size-4 transition group-hover:translate-x-0.5" %}</div>
     </a>
 </div>
 {% endblock %}

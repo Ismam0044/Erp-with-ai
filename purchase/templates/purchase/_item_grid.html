@@ -8,7 +8,7 @@
             <div class="flex items-start justify-between">
                 <div class="item-avatar">{{ item.name|slice:":2"|upper }}</div>
                 <span class="grid size-7 place-items-center rounded-lg bg-brand-500 text-white opacity-0 shadow-glow transition group-hover:opacity-100">
-                    <i data-lucide="plus" class="size-4"></i>
+                    {% icon "plus" "size-4" %}
                 </span>
             </div>
             <div class="line-clamp-2 min-h-[2.5em] text-[13px] leading-tight font-semibold text-ink">{{ item.name }}</div>
@@ -21,7 +21,7 @@
     {% endfor %}
 {% else %}
     <div class="card empty col-span-full">
-        <div class="empty-icon"><i data-lucide="package-open"></i></div>
+        <div class="empty-icon">{% icon "package-open" %}</div>
         <div class="empty-title">No items found</div>
         <div class="empty-text">Try a different search, or add items from the admin panel.</div>
     </div>

@@ -2,7 +2,7 @@
 {% block title %}Daily sales · A2i ERP{% endblock %}
 {% block page_title %}Daily sales register{% endblock %}
 {% block content %}
-<a href="{% url 'reports:index' %}" class="btn-ghost btn-sm -ml-3 mb-4 print:hidden"><i data-lucide="arrow-left" class="size-4"></i> Reports</a>
+<a href="{% url 'reports:index' %}" class="btn-ghost btn-sm -ml-3 mb-4 print:hidden">{% icon "arrow-left" "size-4" %} Reports</a>
 
 <form method="get" class="card mb-6 flex flex-wrap items-end gap-3 p-4 print:hidden">
     <div>
@@ -18,8 +18,8 @@
             {% endfor %}
         </select>
     </div>
-    <button class="btn-secondary btn-sm h-9"><i data-lucide="filter" class="size-3.5"></i> Apply</button>
-    <button type="button" onclick="window.print()" class="btn-ghost btn-sm ml-auto h-9"><i data-lucide="printer" class="size-3.5"></i> Print</button>
+    <button class="btn-secondary btn-sm h-9">{% icon "filter" "size-3.5" %} Apply</button>
+    <button type="button" onclick="window.print()" class="btn-ghost btn-sm ml-auto h-9">{% icon "printer" "size-3.5" %} Print</button>
 </form>
 
 <div class="grid gap-4 sm:grid-cols-3">
@@ -48,7 +48,7 @@
             {% empty %}
                 <tr><td colspan="7" class="p-0!">
                     <div class="empty">
-                        <div class="empty-icon"><i data-lucide="receipt"></i></div>
+                        <div class="empty-icon">{% icon "receipt" %}</div>
                         <div class="empty-title">No sales on this date</div>
                         <div class="empty-text">Pick another day or warehouse.</div>
                     </div>

@@ -2,7 +2,7 @@
 {% block title %}Low stock · A2i ERP{% endblock %}
 {% block page_title %}Low stock report{% endblock %}
 {% block content %}
-<a href="{% url 'reports:index' %}" class="btn-ghost btn-sm -ml-3 mb-4"><i data-lucide="arrow-left" class="size-4"></i> Reports</a>
+<a href="{% url 'reports:index' %}" class="btn-ghost btn-sm -ml-3 mb-4">{% icon "arrow-left" "size-4" %} Reports</a>
 
 <div class="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
     <div>
@@ -10,13 +10,13 @@
         <p class="mt-0.5 text-sm text-ink-3">At or below their reorder level.</p>
     </div>
     <form method="get" class="flex items-end gap-2">
-        <select name="warehouse_id" class="input input-sm w-52" aria-label="Warehouse" onchange="this.form.submit()">
+        <select name="warehouse_id" class="input input-sm w-52" aria-label="Warehouse" onchange="this.form.requestSubmit()">
             <option value="">All warehouses</option>
             {% for w in warehouses %}
                 <option value="{{ w.id }}" {% if selected_warehouse_id == w.id|stringformat:"s" %}selected{% endif %}>{{ w.name }}</option>
             {% endfor %}
         </select>
-        {% if can.assistant_reorder %}<a href="{% url 'assistant:reorder' %}" class="btn-primary btn-sm h-9"><i data-lucide="sparkles" class="size-3.5"></i> Smart reorder</a>{% endif %}
+        {% if can.assistant_reorder %}<a href="{% url 'assistant:reorder' %}" class="btn-primary btn-sm h-9">{% icon "sparkles" "size-3.5" %} Smart reorder</a>{% endif %}
     </form>
 </div>
 
@@ -48,7 +48,7 @@
             {% empty %}
                 <tr><td colspan="5" class="p-0!">
                     <div class="empty">
-                        <div class="empty-icon bg-emerald-500/10! text-emerald-600!"><i data-lucide="badge-check"></i></div>
+                        <div class="empty-icon bg-emerald-500/10! text-emerald-600!">{% icon "badge-check" %}</div>
                         <div class="empty-title">Stock looks healthy</div>
                         <div class="empty-text">No items are below their reorder level.</div>
                     </div>

@@ -7,7 +7,7 @@
     <section class="min-w-0">
         <div class="card flex flex-col gap-3 p-3 sm:flex-row">
             <div class="relative sm:w-56">
-                <i data-lucide="store" class="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-ink-3"></i>
+                {% icon "store" "pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-ink-3" %}
                 <select id="warehouse-select" name="warehouse_id" class="input pl-10" aria-label="Warehouse"
                         hx-get="{% url 'purchase:set_warehouse' %}"
                         hx-target="#item-grid"
@@ -18,14 +18,14 @@
                 </select>
             </div>
             <div class="input-group flex-1">
-                <i data-lucide="search"></i>
+                {% icon "search" %}
                 <input type="text" name="q" class="input" placeholder="Search by item name or code…" aria-label="Search item by name or code"
                        hx-get="{% url 'purchase:item_search' %}"
                        hx-trigger="keyup changed delay:300ms, load"
                        hx-target="#item-grid"
                        hx-indicator="#search-spinner"
                        autocomplete="off" autofocus>
-                <i data-lucide="loader-circle" id="search-spinner" class="htmx-indicator pointer-events-none absolute top-1/2 right-3.5 left-auto! size-4 -translate-y-1/2 animate-spin text-brand-500"></i>
+                {% icon "loader-circle" "htmx-indicator pointer-events-none absolute top-1/2 right-3.5 left-auto! size-4 -translate-y-1/2 animate-spin text-brand-500" id="search-spinner" %}
             </div>
         </div>
         <div id="item-grid" class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">

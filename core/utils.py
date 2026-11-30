@@ -13,6 +13,10 @@ def accessible_warehouses(user):
     assigned warehouses (typically managers), see all of them."""
     from core.models import Warehouse
 
-    if user.role == user.Role.OWNER or not user.assigned_warehouses.exists():
+    # Cached on the user object (i.e. per request): POS/cart views call this
+    # several times per click, and each .exists() is a database round trip.
+    if not hasattr(user, "_has_assigned_warehouses"):
+        user._has_assigned_warehouses = user.assigned_warehouses.exists()
+    if user.role == user.Role.OWNER or not user._has_assigned_warehouses:
         return Warehouse.objects.filter(is_active=True)
     return user.assigned_warehouses.filter(is_active=True)

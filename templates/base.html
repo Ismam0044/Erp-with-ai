@@ -14,35 +14,130 @@
             if (dark) document.documentElement.classList.add('dark');
         })();
     </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;700;800&text=%E0%A7%B3&display=swap" rel="stylesheet">
+    <link rel="preload" href="{% static 'fonts/inter-latin-var.woff2' %}" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="{% static 'fonts/plus-jakarta-sans-latin-var.woff2' %}" as="font" type="font/woff2" crossorigin>
     <link href="{% static 'css/app.css' %}" rel="stylesheet">
-    <script src="https://unpkg.com/htmx.org@1.9.12"></script>
-    <script src="https://unpkg.com/lucide@1.84.0/dist/umd/lucide.min.js"></script>
+    <!-- Boosted navigation: no cached history snapshots (Back always re-fetches,
+         so page scripts run normally). -->
+    <meta name="htmx-config" content='{"historyCacheSize": 0, "refreshOnHistoryMiss": false}'>
+    <script src="{% static 'vendor/htmx-1.9.12.min.js' %}" defer></script>
     <script>
-        // Django's CSRF protection requires this header on every unsafe
-        // request. Plain <form>{% csrf_token %}</form> submissions already
-        // include it, but the cart/POS screens trigger POSTs via hx-post on
-        // bare divs/inputs (no form), so htmx needs to be told to attach it.
-        document.addEventListener('htmx:configRequest', function (event) {
-            function getCookie(name) {
-                const match = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)');
-                return match ? match.pop() : '';
+        /*
+         * App-wide behaviour. This <head> script runs ONCE: with hx-boost,
+         * clicking a link swaps only <body>, so everything here uses event
+         * delegation on `document` instead of binding to individual elements.
+         */
+        (function () {
+            // Django's CSRF protection requires this header on every unsafe
+            // request made by htmx (hx-post on bare elements, boosted forms).
+            document.addEventListener('htmx:configRequest', function (event) {
+                var match = document.cookie.match(/(^|;)\s*csrftoken\s*=\s*([^;]+)/);
+                event.detail.headers['X-CSRFToken'] = match ? match.pop() : '';
+            });
+
+            // Boosted links/forms should still show our 403/404/500 pages.
+            document.addEventListener('htmx:beforeSwap', function (event) {
+                if (event.detail.boosted && event.detail.xhr.status >= 400) {
+                    event.detail.shouldSwap = true;
+                    event.detail.isError = false;
+                }
+            });
+
+            // Top progress bar: appears if a request takes longer than 120ms.
+            var timer = null;
+            function bar() { return document.getElementById('nav-progress'); }
+            document.addEventListener('htmx:beforeRequest', function () {
+                clearTimeout(timer);
+                timer = setTimeout(function () { var b = bar(); if (b) b.className = 'is-loading'; }, 120);
+            });
+            function done() {
+                clearTimeout(timer);
+                var b = bar();
+                if (b && b.className === 'is-loading') {
+                    b.className = 'is-done';
+                    setTimeout(function () { if (b.className === 'is-done') b.className = ''; }, 350);
+                }
             }
-            event.detail.headers['X-CSRFToken'] = getCookie('csrftoken');
-        });
-        // Render <i data-lucide="..."> icons after every htmx swap. The first
-        // render runs inline at the end of <body> - before htmx's own
-        // DOMContentLoaded setup - so an icon is never swapped out from under
-        // an in-flight request (it would copy a stuck .htmx-request class).
-        function renderIcons() { if (window.lucide) lucide.createIcons(); }
-        document.addEventListener('htmx:afterSettle', renderIcons);
+            document.addEventListener('htmx:afterRequest', done);
+            document.addEventListener('htmx:sendError', done);
+
+            // Clicks: sidebar, theme toggle, toast dismiss.
+            function openMenu(open) {
+                var sb = document.getElementById('sidebar'), bd = document.getElementById('sidebar-backdrop');
+                if (!sb || !bd) return;
+                sb.classList.toggle('-translate-x-full', !open);
+                bd.classList.toggle('hidden', !open);
+            }
+            document.addEventListener('click', function (e) {
+                var t = e.target instanceof Element ? e.target : e.target.parentElement;
+                if (!t) return;
+                if (t.closest('#menu-toggle')) openMenu(true);
+                else if (t.closest('#sidebar-close, #sidebar-backdrop, #sidebar a')) openMenu(false);
+                if (t.closest('[data-theme-toggle]')) {
+                    var dark = document.documentElement.classList.toggle('dark');
+                    localStorage.setItem('theme', dark ? 'dark' : 'light');
+                }
+                var close = t.closest('.toast-close');
+                if (close) hideToast(close.closest('.toast'));
+            });
+            document.addEventListener('keydown', function (e) { if (e.key === 'Escape') openMenu(false); });
+
+            // Toasts auto-hide. Runs on first load and after every swap.
+            function hideToast(toast) {
+                if (!toast) return;
+                toast.style.transition = 'opacity .25s, transform .25s';
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-6px)';
+                setTimeout(function () { toast.remove(); }, 250);
+            }
+            function initToasts() {
+                document.querySelectorAll('.toast:not([data-ready])').forEach(function (toast, i) {
+                    toast.dataset.ready = '1';
+                    setTimeout(function () { hideToast(toast); }, 6000 + i * 400);
+                });
+            }
+
+            // Sales/purchase cart totals (discount, paid, due line).
+            function fmt(n) { return '৳' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+            function recomputeCart() {
+                var totals = document.getElementById('cart-totals');
+                if (!totals) return;
+                var subtotal = parseFloat(totals.dataset.subtotal || '0');
+                var discountInput = document.getElementById('discount-input');
+                var discount = parseFloat((discountInput && discountInput.value) || '0') || 0;
+                var total = Math.max(subtotal - discount, 0);
+                var grand = totals.querySelector('.grand span:last-child');
+                if (grand) grand.textContent = fmt(total);
+                var paidInput = document.getElementById('id-paid-amount');
+                // POS only: keep "Paid" equal to the total until the cashier
+                // types their own amount (e.g. a partial payment on credit).
+                var form = document.getElementById('checkout-form');
+                if (paidInput && form && form.hasAttribute('data-autofill-paid') && paidInput.dataset.edited !== 'true') {
+                    paidInput.value = total.toFixed(2);
+                }
+                var paid = parseFloat((paidInput && paidInput.value) || '0') || 0;
+                var dueLine = document.getElementById('due-line');
+                if (dueLine) {
+                    var due = total - paid;
+                    dueLine.classList.toggle('hidden', !(due > 0.004));
+                    dueLine.classList.toggle('flex', due > 0.004);
+                    document.getElementById('due-amount').textContent = fmt(due);
+                }
+            }
+            document.addEventListener('input', function (e) {
+                if (e.target.id === 'id-paid-amount') e.target.dataset.edited = 'true';
+                if (e.target.id === 'discount-input' || e.target.id === 'id-paid-amount') recomputeCart();
+            });
+
+            function onPage() { initToasts(); recomputeCart(); }
+            document.addEventListener('DOMContentLoaded', onPage);
+            document.addEventListener('htmx:afterSettle', onPage);
+        })();
     </script>
     {% block extra_head %}{% endblock %}
 </head>
-<body class="h-full">
+<body class="h-full" hx-boost="true">
+    <div id="nav-progress" aria-hidden="true"></div>
     {% if user.is_authenticated %}
     {% with url_name=request.resolver_match.url_name app_name=request.resolver_match.app_name %}
 
@@ -59,33 +154,33 @@
 
         <div class="relative flex h-16 shrink-0 items-center gap-3 px-6">
             <div class="grid size-9 place-items-center rounded-xl bg-linear-to-br from-brand-400 via-brand-500 to-violet-600 text-white shadow-glow ring-1 ring-white/20">
-                <i data-lucide="store" class="size-[1.15rem]"></i>
+                {% icon "store" "size-[1.15rem]" %}
             </div>
             <div class="leading-tight">
                 <div class="font-display text-[15px] font-bold tracking-tight text-white">A2i ERP</div>
                 <div class="text-[11px] font-medium text-slate-500">Supershop suite</div>
             </div>
             <button type="button" id="sidebar-close" class="ml-auto grid size-8 place-items-center rounded-lg text-slate-400 hover:bg-white/5 hover:text-white lg:hidden" aria-label="Close menu">
-                <i data-lucide="x" class="size-4"></i>
+                {% icon "x" "size-4" %}
             </button>
         </div>
 
         <nav class="relative flex-1 overflow-y-auto px-3 pb-6 [scrollbar-color:#2a2f52_transparent]">
             <div class="nav-section">Overview</div>
             <a href="{% url 'dashboard' %}" class="nav-link {% if url_name == 'dashboard' %}active{% endif %}">
-                <i data-lucide="layout-dashboard"></i> Dashboard
+                {% icon "layout-dashboard" %} Dashboard
             </a>
 
             {% if can.sales or can.purchase %}
             <div class="nav-section">Transactions</div>
             {% if can.sales %}
             <a href="{% url 'sales:pos' %}" class="nav-link {% if app_name == 'sales' %}active{% endif %}">
-                <i data-lucide="shopping-cart"></i> Sales / POS
+                {% icon "shopping-cart" %} Sales / POS
             </a>
             {% endif %}
             {% if can.purchase %}
             <a href="{% url 'purchase:entry' %}" class="nav-link {% if app_name == 'purchase' %}active{% endif %}">
-                <i data-lucide="truck"></i> Purchase
+                {% icon "truck" %} Purchase
             </a>
             {% endif %}
             {% endif %}
@@ -94,23 +189,23 @@
             <div class="nav-section">Records</div>
             {% if can.parties %}
             <a href="{% url 'parties:list' %}" class="nav-link {% if app_name == 'parties' %}active{% endif %}">
-                <i data-lucide="users"></i> Parties &amp; Ledger
+                {% icon "users" %} Parties &amp; Ledger
             </a>
             {% endif %}
             {% if can.accounts %}
             <a href="{% url 'accounts:cash_book' %}" class="nav-link {% if app_name == 'accounts' %}active{% endif %}">
-                <i data-lucide="notebook-text"></i> Cash Book
+                {% icon "notebook-text" %} Cash Book
             </a>
             {% endif %}
             {% if user.is_staff %}
-            <a href="/admin/inventory/item/" class="nav-link">
-                <i data-lucide="package"></i> Items &amp; Stock
-                <i data-lucide="arrow-up-right" class="ml-auto size-3.5 opacity-50"></i>
+            <a href="/admin/inventory/item/" class="nav-link" hx-boost="false">
+                {% icon "package" %} Items &amp; Stock
+                {% icon "arrow-up-right" "ml-auto size-3.5 opacity-50" %}
             </a>
             {% endif %}
             {% if can.inventory %}
             <a href="{% url 'inventory:transfer_entry' %}" class="nav-link {% if app_name == 'inventory' %}active{% endif %}">
-                <i data-lucide="arrow-left-right"></i> Stock Transfer
+                {% icon "arrow-left-right" %} Stock Transfer
             </a>
             {% endif %}
             {% endif %}
@@ -118,7 +213,7 @@
             {% if can.reports %}
             <div class="nav-section">Insights</div>
             <a href="{% url 'reports:index' %}" class="nav-link {% if app_name == 'reports' %}active{% endif %}">
-                <i data-lucide="chart-column"></i> Reports
+                {% icon "chart-column" %} Reports
             </a>
             {% endif %}
 
@@ -128,26 +223,26 @@
             </div>
             {% if can.assistant_chat %}
             <a href="{% url 'assistant:chat' %}" class="nav-link {% if url_name == 'chat' %}active{% endif %}">
-                <i data-lucide="sparkles"></i> Ask AI
+                {% icon "sparkles" %} Ask AI
             </a>
             {% endif %}
             {% if can.assistant_reorder %}
             <a href="{% url 'assistant:reorder' %}" class="nav-link {% if url_name == 'reorder' %}active{% endif %}">
-                <i data-lucide="trending-up"></i> Smart Reorder
+                {% icon "trending-up" %} Smart Reorder
             </a>
             {% endif %}
             {% if can.assistant_scan %}
             <a href="{% url 'assistant:scan_list' %}" class="nav-link {% if app_name == 'assistant' and 'scan' in url_name %}active{% endif %}">
-                <i data-lucide="scan-line"></i> Scan Receipt
+                {% icon "scan-line" %} Scan Receipt
             </a>
             {% endif %}
             {% endif %}
 
             {% if user.is_staff %}
             <div class="nav-section">System</div>
-            <a href="/admin/" class="nav-link">
-                <i data-lucide="settings"></i> Admin Panel
-                <i data-lucide="arrow-up-right" class="ml-auto size-3.5 opacity-50"></i>
+            <a href="/admin/" class="nav-link" hx-boost="false">
+                {% icon "settings" %} Admin Panel
+                {% icon "arrow-up-right" "ml-auto size-3.5 opacity-50" %}
             </a>
             {% endif %}
         </nav>
@@ -165,7 +260,7 @@
                 <form method="post" action="{% url 'logout' %}" class="m-0">
                     {% csrf_token %}
                     <button type="submit" class="grid size-8 cursor-pointer place-items-center rounded-lg text-slate-400 transition hover:bg-white/5 hover:text-white" aria-label="Log out" title="Log out">
-                        <i data-lucide="log-out" class="size-4"></i>
+                        {% icon "log-out" "size-4" %}
                     </button>
                 </form>
             </div>
@@ -177,7 +272,7 @@
         <header class="sticky top-0 z-30 border-b border-line bg-bg/80 backdrop-blur-xl print:hidden">
             <div class="flex h-16 items-center gap-3 px-4 sm:px-6 lg:px-8">
                 <button type="button" id="menu-toggle" class="btn-icon -ml-2 lg:hidden" aria-label="Open menu">
-                    <i data-lucide="menu"></i>
+                    {% icon "menu" %}
                 </button>
                 <div class="min-w-0 flex-1">
                     <h1 class="truncate font-display text-[17px] font-bold tracking-tight sm:text-lg">{% block page_title %}{% endblock %}</h1>
@@ -185,11 +280,11 @@
                 <div class="flex items-center gap-1.5">
                     {% block page_actions %}{% endblock %}
                     <span class="hidden items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-2 shadow-card md:inline-flex">
-                        <i data-lucide="calendar" class="size-3.5 text-ink-3"></i>{% now "D, j M Y" %}
+                        {% icon "calendar" "size-3.5 text-ink-3" %}{% now "D, j M Y" %}
                     </span>
-                    <button type="button" id="theme-toggle" class="btn-icon" aria-label="Toggle dark mode" title="Toggle dark mode">
-                        <i data-lucide="moon" class="dark:hidden"></i>
-                        <i data-lucide="sun" class="hidden dark:block"></i>
+                    <button type="button" id="theme-toggle" data-theme-toggle class="btn-icon" aria-label="Toggle dark mode" title="Toggle dark mode">
+                        {% icon "moon" "dark:hidden" %}
+                        {% icon "sun" "hidden dark:block" %}
                     </button>
                 </div>
             </div>
@@ -213,56 +308,21 @@
         {% for message in messages %}
         <div class="toast pointer-events-auto flex w-full animate-toast-in items-start gap-3 rounded-2xl border border-line bg-surface/95 p-4 shadow-float backdrop-blur-xl" role="status">
             {% if message.tags == 'error' %}
-                <span class="grid size-8 shrink-0 place-items-center rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400"><i data-lucide="circle-alert" class="size-4"></i></span>
+                <span class="grid size-8 shrink-0 place-items-center rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400">{% icon "circle-alert" "size-4" %}</span>
             {% elif message.tags == 'success' %}
-                <span class="grid size-8 shrink-0 place-items-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"><i data-lucide="circle-check" class="size-4"></i></span>
+                <span class="grid size-8 shrink-0 place-items-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">{% icon "circle-check" "size-4" %}</span>
             {% elif message.tags == 'warning' %}
-                <span class="grid size-8 shrink-0 place-items-center rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400"><i data-lucide="triangle-alert" class="size-4"></i></span>
+                <span class="grid size-8 shrink-0 place-items-center rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400">{% icon "triangle-alert" "size-4" %}</span>
             {% else %}
-                <span class="grid size-8 shrink-0 place-items-center rounded-full bg-brand-500/10 text-brand-600 dark:text-brand-400"><i data-lucide="info" class="size-4"></i></span>
+                <span class="grid size-8 shrink-0 place-items-center rounded-full bg-brand-500/10 text-brand-600 dark:text-brand-400">{% icon "info" "size-4" %}</span>
             {% endif %}
             <div class="min-w-0 flex-1 pt-1 text-[13px] leading-snug font-medium text-ink">{{ message }}</div>
-            <button type="button" class="toast-close btn-icon-sm -mt-0.5 -mr-1" aria-label="Dismiss"><i data-lucide="x" class="size-4"></i></button>
+            <button type="button" class="toast-close btn-icon-sm -mt-0.5 -mr-1" aria-label="Dismiss">{% icon "x" "size-4" %}</button>
         </div>
         {% endfor %}
     </div>
     {% endif %}
 
-    <script>
-        renderIcons();
-        (function () {
-            // Mobile sidebar
-            var sidebar = document.getElementById('sidebar');
-            var backdrop = document.getElementById('sidebar-backdrop');
-            function openMenu() { sidebar.classList.remove('-translate-x-full'); backdrop.classList.remove('hidden'); }
-            function closeMenu() { sidebar.classList.add('-translate-x-full'); backdrop.classList.add('hidden'); }
-            if (sidebar && backdrop) {
-                document.getElementById('menu-toggle').addEventListener('click', openMenu);
-                document.getElementById('sidebar-close').addEventListener('click', closeMenu);
-                backdrop.addEventListener('click', closeMenu);
-                document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenu(); });
-            }
-
-            // Theme toggle
-            var themeBtn = document.getElementById('theme-toggle');
-            if (themeBtn) themeBtn.addEventListener('click', function () {
-                var dark = document.documentElement.classList.toggle('dark');
-                localStorage.setItem('theme', dark ? 'dark' : 'light');
-            });
-
-            // Toasts: dismiss on click, auto-hide after 6s
-            document.querySelectorAll('.toast').forEach(function (toast, i) {
-                function hide() {
-                    toast.style.transition = 'opacity .25s, transform .25s';
-                    toast.style.opacity = '0';
-                    toast.style.transform = 'translateY(-6px)';
-                    setTimeout(function () { toast.remove(); }, 250);
-                }
-                toast.querySelector('.toast-close').addEventListener('click', hide);
-                setTimeout(hide, 6000 + i * 400);
-            });
-        })();
-    </script>
     {% block extra_js %}{% endblock %}
 </body>
 </html>

@@ -1,11 +1,11 @@
 <div class="card flex flex-col overflow-hidden lg:max-h-[calc(100vh-7.5rem)]">
     <div class="card-header bg-surface-2/60">
         <div class="card-title">
-            <span class="grid size-8 place-items-center rounded-lg bg-linear-to-br from-brand-500 to-violet-600 text-white shadow-glow"><i data-lucide="shopping-cart" class="size-4"></i></span>
+            <span class="grid size-8 place-items-center rounded-lg bg-linear-to-br from-brand-500 to-violet-600 text-white shadow-glow">{% icon "shopping-cart" "size-4" %}</span>
             Current sale
         </div>
         <div class="flex items-center gap-1.5">
-            {% if warehouse %}<span class="badge-slate"><i data-lucide="store"></i>{{ warehouse.name }}</span>{% endif %}
+            {% if warehouse %}<span class="badge-slate">{% icon "store" %}{{ warehouse.name }}</span>{% endif %}
             <span id="cart-count" class="badge-brand num">{{ cart_lines|length }} item{{ cart_lines|length|pluralize }}</span>
         </div>
     </div>
@@ -14,13 +14,13 @@
         {% include "sales/_cart_items.html" %}
     </div>
 
-    <form id="checkout-form" method="post" action="{% url 'sales:checkout' %}" class="border-t border-line bg-surface-2/40">
+    <form id="checkout-form" data-autofill-paid method="post" action="{% url 'sales:checkout' %}" class="border-t border-line bg-surface-2/40">
         {% csrf_token %}
         <div class="space-y-3 px-5 pt-4">
             <div>
                 <label class="label" for="id-party">Customer</label>
                 <div class="relative">
-                    <i data-lucide="user" class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-3"></i>
+                    {% icon "user" "pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-3" %}
                     <select id="id-party" name="party_id" class="input input-sm pl-9">
                         <option value="">Walk-in customer (pay in full)</option>
                         {% for p in parties %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}
@@ -53,48 +53,15 @@
                 {% include "sales/_cart_totals.html" %}
             </div>
             <div id="due-line" class="mt-1 hidden items-center justify-between rounded-lg bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
-                <span class="flex items-center gap-1.5"><i data-lucide="clock" class="size-3.5"></i> Goes on customer's khata</span>
+                <span class="flex items-center gap-1.5">{% icon "clock" "size-3.5" %} Goes on customer's khata</span>
                 <span class="num" id="due-amount"></span>
             </div>
         </div>
 
         <div class="p-5 pt-3">
             <button type="submit" class="btn-primary btn-lg w-full">
-                <i data-lucide="circle-check" class="size-5"></i> Complete sale
+                {% icon "circle-check" "size-5" %} Complete sale
             </button>
         </div>
     </form>
 </div>
-<script>
-    (function () {
-        function fmt(n) { return '৳' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
-        function recompute() {
-            var totalsBox = document.getElementById('cart-totals');
-            if (!totalsBox) return;
-            var subtotal = parseFloat(totalsBox.dataset.subtotal || '0');
-            var discountInput = document.getElementById('discount-input');
-            var discount = parseFloat((discountInput && discountInput.value) || '0') || 0;
-            var total = Math.max(subtotal - discount, 0);
-            var grandEl = totalsBox.querySelector('.grand span:last-child');
-            if (grandEl) grandEl.textContent = fmt(total);
-            // Keep "Paid" equal to the total until the cashier types their own
-            // amount (e.g. a partial payment on credit).
-            var paidInput = document.getElementById('id-paid-amount');
-            if (paidInput && paidInput.dataset.edited !== 'true') paidInput.value = total.toFixed(2);
-            var paid = parseFloat((paidInput && paidInput.value) || '0') || 0;
-            var dueLine = document.getElementById('due-line');
-            if (dueLine) {
-                var due = total - paid;
-                dueLine.classList.toggle('hidden', !(due > 0.004));
-                dueLine.classList.toggle('flex', due > 0.004);
-                document.getElementById('due-amount').textContent = fmt(due);
-            }
-        }
-        document.body.addEventListener('input', function (e) {
-            if (e.target && e.target.id === 'id-paid-amount') e.target.dataset.edited = 'true';
-            if (e.target && (e.target.id === 'discount-input' || e.target.id === 'id-paid-amount')) recompute();
-        });
-        document.body.addEventListener('htmx:afterSwap', recompute);
-        recompute();
-    })();
-</script>
